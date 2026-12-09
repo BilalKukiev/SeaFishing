@@ -11,6 +11,8 @@ namespace SeaFishing
         public float maximumDepth;
         public float sinkSpeed;
         public float riseSpeed;
+        public float hookSpeed;
+        public UpgradeRules upgrades;
         public float powerCycleSeconds;
         public int fishPerCast;
     }

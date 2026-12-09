@@ -11,6 +11,7 @@ namespace SeaFishing
         private readonly Dictionary<FishingSession.Fish, Image> fishImages = new();
         [SerializeField] private List<Button> tabs = new();
         [SerializeField] private List<GameObject> pages = new();
+        [SerializeField] private UpgradeOfferView[] upgradeOffers = System.Array.Empty<UpgradeOfferView>();
         private FishingRules rules;
         private FishingSession session;
         private readonly CatchLedger ledger = new();
@@ -62,6 +63,8 @@ namespace SeaFishing
             }
             castButton.onClick.AddListener(PressCast);
             sellButton.onClick.AddListener(Sell);
+            foreach (var offer in upgradeOffers)
+                offer.Bind(BuyUpgrade);
             menuButton.onClick.AddListener(() => SetMenuVisible(true));
             resumeButton.onClick.AddListener(() => SetMenuVisible(false));
             dismissMenuButton.onClick.AddListener(() => SetMenuVisible(false));
@@ -139,6 +142,9 @@ namespace SeaFishing
 
         private void PressCast()
         {
+            if (session.Phase != CastPhase.Ready && session.Phase != CastPhase.Aim)
+                return;
+
             session.Press();
             if (session.Phase == CastPhase.Sink)
             {
@@ -156,6 +162,7 @@ namespace SeaFishing
                 pointerX = null;
             }
             SyncFishing();
+            RefreshUpgrades();
         }
 
         private void TrackPointer(Vector2 screen)
@@ -172,7 +179,7 @@ namespace SeaFishing
             water.gameObject.SetActive(underwater);
             power.SetActive(aiming);
             fishingInput.SetActive(aiming || underwater);
-            castButton.interactable = !aiming;
+            castButton.interactable = session.Phase == CastPhase.Ready;
             powerMarker.anchoredPosition = new Vector2(21 + 414 * session.Power, -66);
             if (!underwater)
                 return;
@@ -191,7 +198,7 @@ namespace SeaFishing
                 image.rectTransform.anchoredPosition = new Vector2(fish.X,
                     -(148 + fish.Depth - viewOffset));
             }
-            caught.text = $"Поймано за заброс: {session.Caught}/{rules.capacity}";
+            caught.text = $"Поймано за заброс: {session.Caught}/{session.Capacity}";
             status.text = session.Phase == CastPhase.Sink ? "Крючок погружается" : "Веди крючок влево и вправо";
         }
 
@@ -213,6 +220,21 @@ namespace SeaFishing
             ShowToast($"+{proceeds} монет за улов");
         }
 
+        private void BuyUpgrade(UpgradeKind kind)
+        {
+            if (!session.Upgrades.TryPurchase(kind, session.Phase, ledger))
+                return;
+
+            RefreshLedger();
+            ShowToast("Улучшение куплено");
+        }
+
+        private void RefreshUpgrades()
+        {
+            foreach (var offer in upgradeOffers)
+                offer.Refresh(session.Upgrades, session.Phase, ledger.Balance);
+        }
+
         private void RefreshLedger()
         {
             empty.text = "Улов пока пуст. Забрось удочку, чтобы поймать первую рыбу.";
@@ -226,6 +248,7 @@ namespace SeaFishing
                     top -= 109;
             }
             balance.text = $"Баланс  {ledger.Balance}";
+            RefreshUpgrades();
             total.text = $"Итого за улов   {value} монет";
             empty.gameObject.SetActive(value == 0);
             sellButton.interactable = value > 0;
