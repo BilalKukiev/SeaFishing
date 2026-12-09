@@ -1,0 +1,260 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace SeaFishing
+{
+    public sealed class FishingGame : MonoBehaviour
+    {
+
+        private readonly Dictionary<FishingSession.Fish, Image> fishImages = new();
+        [SerializeField] private List<Button> tabs = new();
+        [SerializeField] private List<GameObject> pages = new();
+        private FishingRules rules;
+        private FishingSession session;
+        private readonly CatchLedger ledger = new();
+        private readonly Dictionary<FishSpecies, Sprite> sprites = new();
+        private readonly Dictionary<FishSpecies, CatchRowView> rows = new();
+        [SerializeField] private CatchRowView rowTemplate;
+        [SerializeField] private Image fishPrefab;
+        [SerializeField] private Button settingsButton, menuButton, resumeButton, dismissMenuButton;
+
+        [SerializeField] private RectTransform lane, surface, water, fishingLine, hook, powerMarker;
+        [SerializeField] private RectTransform toast;
+        [SerializeField] private Button castButton, sellButton;
+        [SerializeField] private Text balance, caught, status, total, empty, toastText;
+        [SerializeField] private GameObject power, catchIndicator, fishingInput;
+        [SerializeField] private RectTransform menu;
+        private float toastUntil;
+        private float? pointerX;
+        private int pointerId = int.MinValue;
+
+        private void Awake()
+        {
+            rules = JsonUtility.FromJson<FishingRules>(Resources.Load<TextAsset>("Data/FishingRules").text);
+            session = new FishingSession(rules);
+            session.CastFinished += FinishCast;
+            if (lane == null)
+            {
+                UnityEngine.SceneManagement.SceneManager.LoadScene("SeaFishingCanvas");
+                enabled = false;
+                return;
+            }
+            foreach (FishSpecies species in rules.species)
+            {
+                Sprite sprite = Resources.Load<Sprite>(species.spritePath);
+                sprites.Add(species, sprite);
+                var view = rows.Count == 0 ? rowTemplate : Instantiate(rowTemplate, rowTemplate.transform.parent);
+                view.Bind(species, sprite);
+                rows.Add(species, view);
+            }
+            for (int index = 0; index < tabs.Count; index++)
+            {
+                int tab = index;
+                tabs[index].onClick.AddListener(() =>
+                {
+                    if (tab < pages.Count)
+                        Select(tab);
+                    else
+                        ShowToast("Скоро");
+                });
+            }
+            castButton.onClick.AddListener(PressCast);
+            sellButton.onClick.AddListener(Sell);
+            menuButton.onClick.AddListener(() => SetMenuVisible(true));
+            resumeButton.onClick.AddListener(() => SetMenuVisible(false));
+            dismissMenuButton.onClick.AddListener(() => SetMenuVisible(false));
+            settingsButton.onClick.AddListener(() => ShowToast("Скоро"));
+            var input = fishingInput.GetComponent<FishingPointer>();
+            input.Pressed = data =>
+            {
+                if (session.Phase == CastPhase.Aim)
+                    PressCast();
+                else if (session.Phase == CastPhase.Rise && pointerId == int.MinValue)
+                {
+                    pointerId = data.pointerId;
+                    TrackPointer(data.position);
+                }
+            };
+            input.Dragged = data =>
+            {
+                if (session.Phase == CastPhase.Rise && (pointerId == int.MinValue || pointerId == data.pointerId))
+                {
+                    pointerId = data.pointerId;
+                    TrackPointer(data.position);
+                }
+            };
+            input.Released = data =>
+            {
+                if (pointerId == data.pointerId)
+                {
+                    pointerId = int.MinValue;
+                    pointerX = null;
+                }
+            };
+            SetMenuVisible(false);
+            Select(0);
+            RefreshLedger();
+            SyncFishing();
+        }
+
+
+        private void Update()
+        {
+
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                SetMenuVisible(!menu.gameObject.activeSelf);
+            if (menu.gameObject.activeSelf)
+                return;
+
+            var mouse = Mouse.current;
+            if (session.Phase == CastPhase.Rise && pointerId == int.MinValue && mouse != null)
+            {
+                Vector2 position = mouse.position.ReadValue();
+                if (RectTransformUtility.RectangleContainsScreenPoint(lane, position))
+                    TrackPointer(position);
+            }
+            session.Step(Mathf.Min(Time.deltaTime, .05f), pointerX);
+            SyncFishing();
+            if (toast.gameObject.activeSelf && Time.unscaledTime >= toastUntil)
+                toast.gameObject.SetActive(false);
+        }
+
+
+        private void SetMenuVisible(bool visible)
+        {
+            pointerId = int.MinValue;
+            pointerX = null;
+            menu.gameObject.SetActive(visible);
+        }
+
+        private void Select(int index)
+        {
+            for (int tab = 0; tab < tabs.Count; tab++)
+                SetButtonPalette(tabs[tab], tab == index ? new Color32(160, 174, 185, 255) : Color.white);
+            for (int page = 0; page < pages.Count; page++)
+                pages[page].SetActive(page == index);
+        }
+
+        private void PressCast()
+        {
+            session.Press();
+            if (session.Phase == CastPhase.Sink)
+            {
+                foreach (var image in fishImages.Values)
+                    Destroy(image.gameObject);
+                fishImages.Clear();
+                foreach (var fish in session.Shoal)
+                {
+                    var image = Instantiate(fishPrefab, water);
+                    image.name = fish.Species.displayName;
+                    image.sprite = sprites[fish.Species];
+                    fishImages.Add(fish, image);
+                }
+                hook.SetAsLastSibling();
+                pointerX = null;
+            }
+            SyncFishing();
+        }
+
+        private void TrackPointer(Vector2 screen)
+        {
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(lane, screen, null, out Vector2 local))
+                pointerX = local.x;
+        }
+
+        private void SyncFishing()
+        {
+            bool underwater = session.Phase == CastPhase.Sink || session.Phase == CastPhase.Rise;
+            bool aiming = session.Phase == CastPhase.Aim;
+            surface.gameObject.SetActive(!underwater);
+            water.gameObject.SetActive(underwater);
+            power.SetActive(aiming);
+            fishingInput.SetActive(aiming || underwater);
+            castButton.interactable = !aiming;
+            powerMarker.anchoredPosition = new Vector2(21 + 414 * session.Power, -66);
+            if (!underwater)
+                return;
+
+            float viewOffset = Mathf.Max(0, session.Depth - 555);
+            float hookY = 148 + session.Depth - viewOffset;
+            fishingLine.anchoredPosition = new Vector2(session.HookX, 0);
+            fishingLine.sizeDelta = new Vector2(3, hookY);
+            hook.anchoredPosition = new Vector2(session.HookX - 13, -hookY);
+            foreach (var entry in fishImages)
+            {
+                var fish = entry.Key;
+                var image = entry.Value;
+                image.rectTransform.localScale = new Vector3(fish.Speed > 0 ? -1 : 1, 1, 1);
+                image.gameObject.SetActive(!fish.Caught);
+                image.rectTransform.anchoredPosition = new Vector2(fish.X,
+                    -(148 + fish.Depth - viewOffset));
+            }
+            caught.text = $"Поймано за заброс: {session.Caught}/{rules.capacity}";
+            status.text = session.Phase == CastPhase.Sink ? "Крючок погружается" : "Веди крючок влево и вправо";
+        }
+
+        private void FinishCast(int amount)
+        {
+            pointerId = int.MinValue;
+            pointerX = null;
+            foreach (var fish in session.Shoal)
+                if (fish.Caught)
+                    ledger.Store(fish.Species);
+            RefreshLedger();
+            status.text = amount == 0 ? "Заход завершён без улова" : $"Поймано за заброс: {amount}";
+        }
+
+        private void Sell()
+        {
+            int proceeds = ledger.Sell();
+            RefreshLedger();
+            ShowToast($"+{proceeds} монет за улов");
+        }
+
+        private void RefreshLedger()
+        {
+            empty.text = "Улов пока пуст. Забрось удочку, чтобы поймать первую рыбу.";
+            int value = ledger.Value;
+            float top = -136;
+            foreach (var species in rules.species)
+            {
+                int count = ledger.Count(species);
+                rows[species].Display(count, species.price, top);
+                if (count > 0)
+                    top -= 109;
+            }
+            balance.text = $"Баланс  {ledger.Balance}";
+            total.text = $"Итого за улов   {value} монет";
+            empty.gameObject.SetActive(value == 0);
+            sellButton.interactable = value > 0;
+            catchIndicator.SetActive(value > 0);
+            if (session.Phase == CastPhase.Ready)
+            {
+                caught.text = $"Улов: {ledger.Quantity}";
+                status.text = string.Empty;
+            }
+        }
+
+        private void ShowToast(string message)
+        {
+            toastText.text = message;
+            toast.gameObject.SetActive(true);
+            toastUntil = Time.unscaledTime + 1.8f;
+        }
+
+        private static void SetButtonPalette(Button button, Color color)
+        {
+            var colors = button.colors;
+            colors.normalColor = color;
+            colors.highlightedColor = new Color(color.r * 1.16f, color.g * 1.16f, color.b * 1.16f, 1);
+            colors.pressedColor = Color.Lerp(color, Color.black, .2f);
+            colors.selectedColor = color;
+            colors.disabledColor = new Color32(161, 154, 141, 255);
+            button.targetGraphic.color = Color.white;
+            button.colors = colors;
+        }
+
+    }
+}

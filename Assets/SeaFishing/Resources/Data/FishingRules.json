@@ -1,0 +1,27 @@
+{
+  "capacity": 5,
+  "minimumDepth": 420,
+  "maximumDepth": 1700,
+  "sinkSpeed": 810,
+  "riseSpeed": 265,
+  "powerCycleSeconds": 2.2,
+  "fishPerCast": 20,
+  "species": [
+    {
+      "id": "sardine",
+      "displayName": "Сардина",
+      "price": 40,
+      "minDepth": 95,
+      "maxDepth": 740,
+      "spritePath": "Sprites/Fish/Sardine"
+    },
+    {
+      "id": "mackerel",
+      "displayName": "Скумбрия",
+      "price": 65,
+      "minDepth": 600,
+      "maxDepth": 1750,
+      "spritePath": "Sprites/Fish/Mackerel"
+    }
+  ]
+}
