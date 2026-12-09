@@ -4,8 +4,26 @@
   "maximumDepth": 1700,
   "sinkSpeed": 810,
   "riseSpeed": 265,
+  "hookSpeed": 1150,
   "powerCycleSeconds": 2.2,
   "fishPerCast": 20,
+  "upgrades": {
+    "lineLength": [
+      { "value": 1750, "price": 150 },
+      { "value": 1950, "price": 350 },
+      { "value": 2200, "price": 600 }
+    ],
+    "catchCapacity": [
+      { "value": 6, "price": 300 },
+      { "value": 7, "price": 500 },
+      { "value": 8, "price": 750 }
+    ],
+    "hookControl": [
+      { "value": 1275, "price": 200 },
+      { "value": 1400, "price": 350 },
+      { "value": 1525, "price": 550 }
+    ]
+  },
   "species": [
     {
       "id": "sardine",

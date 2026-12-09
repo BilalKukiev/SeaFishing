@@ -17,6 +17,15 @@ namespace SeaFishing
             Value += species.price;
         }
 
+        public bool TrySpend(int price)
+        {
+            if (price <= 0 || Balance < price)
+                return false;
+
+            Balance -= price;
+            return true;
+        }
+
         public int Sell()
         {
             int proceeds = Value;

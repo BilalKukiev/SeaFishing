@@ -29,12 +29,16 @@ namespace SeaFishing
         public int Caught { get; private set; }
         public event Action<int> CastFinished;
 
+        public int Capacity => (int)Upgrades.Value(UpgradeKind.CatchCapacity);
+        internal FishingUpgrades Upgrades { get; }
+
         private readonly FishingRules rules;
         private float aimTime;
 
         public FishingSession(FishingRules rules)
         {
             this.rules = rules;
+            Upgrades = new FishingUpgrades(rules);
         }
 
         public void Press()
@@ -50,7 +54,7 @@ namespace SeaFishing
             if (Phase != CastPhase.Aim)
                 return;
 
-            TargetDepth = Mathf.Lerp(rules.minimumDepth, rules.maximumDepth, Power);
+            TargetDepth = Mathf.Lerp(rules.minimumDepth, Upgrades.Value(UpgradeKind.LineLength), Power);
             Caught = 0;
             Depth = 0;
             HookX = LaneWidth / 2;
@@ -121,9 +125,13 @@ namespace SeaFishing
             float previousDepth = Depth;
             float previousX = HookX;
             if (pointerX.HasValue)
-                HookX = Mathf.MoveTowards(HookX, Mathf.Clamp(pointerX.Value, 24, LaneWidth - 24), 1150 * dt);
+            {
+                float targetX = Mathf.Clamp(pointerX.Value, 24, LaneWidth - 24);
+                HookX = Mathf.MoveTowards(HookX, targetX, Upgrades.Value(UpgradeKind.HookControl) * dt);
+            }
             Depth = Mathf.MoveTowards(Depth, 0, rules.riseSpeed * dt);
 
+            int capacity = Capacity;
             foreach (Fish fish in Shoal)
             {
                 if (fish.Caught || fish.Depth < Depth - HookRadius || fish.Depth > previousDepth + HookRadius)
@@ -135,11 +143,11 @@ namespace SeaFishing
 
                 fish.Caught = true;
                 Caught++;
-                if (Caught >= rules.capacity)
+                if (Caught >= capacity)
                     break;
             }
 
-            if (Depth <= 0 || Caught >= rules.capacity)
+            if (Depth <= 0 || Caught >= capacity)
             {
                 Phase = CastPhase.Ready;
                 CastFinished?.Invoke(Caught);
