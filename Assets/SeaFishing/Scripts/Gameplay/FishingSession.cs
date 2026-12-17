@@ -62,8 +62,8 @@ namespace SeaFishing
             for (int index = 0; index < rules.fishPerCast; index++)
             {
                 float fraction = (index + 1f) / rules.fishPerCast;
-                float depth = Mathf.Lerp(95, TargetDepth, fraction);
-                FishSpecies species = ChooseSpecies(depth);
+                float depth = Mathf.Lerp(rules.firstFishDepth, TargetDepth, fraction);
+                FishSpecies species = SpeciesPicker.Choose(rules.species, depth, UnityEngine.Random.Range);
                 if (species == null)
                     continue;
                 Shoal.Add(new Fish
@@ -75,21 +75,6 @@ namespace SeaFishing
                 });
             }
             Phase = CastPhase.Sink;
-        }
-
-        private FishSpecies ChooseSpecies(float depth)
-        {
-            FishSpecies selected = null;
-            int eligible = 0;
-            foreach (FishSpecies species in rules.species)
-            {
-                if (depth < species.minDepth || depth > species.maxDepth)
-                    continue;
-                eligible++;
-                if (UnityEngine.Random.Range(0, eligible) == 0)
-                    selected = species;
-            }
-            return selected;
         }
 
         public void Step(float dt, float? pointerX)

@@ -33,15 +33,24 @@ namespace SeaFishing
 
         private void Awake()
         {
-            rules = JsonUtility.FromJson<FishingRules>(Resources.Load<TextAsset>("Data/FishingRules").text);
-            session = new FishingSession(rules);
-            session.CastFinished += FinishCast;
             if (lane == null)
             {
                 UnityEngine.SceneManagement.SceneManager.LoadScene("SeaFishingCanvas");
                 enabled = false;
                 return;
             }
+            try
+            {
+                rules = FishingRulesLoader.Load();
+            }
+            catch (System.ArgumentException error)
+            {
+                Debug.LogError($"Ошибка правил рыбалки: {error.Message}", this);
+                enabled = false;
+                return;
+            }
+            session = new FishingSession(rules);
+            session.CastFinished += FinishCast;
             foreach (FishSpecies species in rules.species)
             {
                 Sprite sprite = Resources.Load<Sprite>(species.spritePath);
@@ -156,6 +165,9 @@ namespace SeaFishing
                     var image = Instantiate(fishPrefab, water);
                     image.name = fish.Species.displayName;
                     image.sprite = sprites[fish.Species];
+                    image.preserveAspect = true;
+                    image.rectTransform.sizeDelta = new Vector2(fish.Species.width,
+                        fish.Species.width * image.sprite.rect.height / image.sprite.rect.width);
                     fishImages.Add(fish, image);
                 }
                 hook.SetAsLastSibling();
