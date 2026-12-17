@@ -69,8 +69,8 @@ namespace SeaFishing
             UpgradeTier next = Next(kind);
             if (next == null)
                 return UpgradeStatus.MaxLevel;
-            if (kind == UpgradeKind.LineLength && Level(kind) >= 1 &&
-                !Array.Exists(rules.species, species => species.minDepth < next.value && species.maxDepth >= next.value))
+            if (kind == UpgradeKind.LineLength &&
+                !SpeciesPicker.Covers(rules.species, rules.firstFishDepth, next.value))
                 return UpgradeStatus.HabitatRequired;
             if (phase != CastPhase.Ready)
                 return UpgradeStatus.CastInProgress;

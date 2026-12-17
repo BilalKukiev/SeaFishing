@@ -47,3 +47,7 @@
 `Packages/manifest.json` задаёт URP 17.6.0, Input System 1.20.0, uGUI 2.6.0 и Test Framework 1.8.0. Там же перечислены инструменты 2D, импортеры Aseprite и PSD, Tilemap, Timeline, Visual Scripting и редакторские пакеты. Транзитивные версии фиксирует `packages-lock.json`. `ProjectSettings/ProjectSettings.asset` использует `activeInputHandler: 1`, название продукта `Sea_fishing` и базовое разрешение 1920 × 1080. Профили URP и файл действий ввода находятся в `Assets/Settings`.
 
 [Повторный аудит и план расширения](Progression.md) по состоянию на 3c409fd.
+
+## Изменения после аудита
+
+FishingRulesLoader загружает JSON и проверяет наличие спрайтов через Resources.Load. FishingRulesValidator проверяет таблицы до создания сессии. При ошибке данных FishingGame отключается с сообщением в Console. SpeciesPicker выбирает вид по целочисленным весам и проверяет покрытие при покупке лески. FishingGame задаёт ширину изображения по виду с сохранением пропорций. Область поимки не зависит от размера спрайта.

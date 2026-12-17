@@ -7,6 +7,7 @@ namespace SeaFishing
     {
         public FishSpecies[] species;
         public int capacity;
+        public float firstFishDepth;
         public float minimumDepth;
         public float maximumDepth;
         public float sinkSpeed;
@@ -23,6 +24,11 @@ namespace SeaFishing
         public string id;
         public string displayName;
         public int price;
+        public string rarity;
+        public int massGrams;
+        public int spawnWeight;
+        public int width;
+        public bool netAllowed;
         public float minDepth;
         public float maxDepth;
         public string spritePath;

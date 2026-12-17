@@ -34,3 +34,5 @@
 - [История структурных изменений](CHANGES_RU.md)
 
 [План развития и порядок проверки](Docs/Roadmap.md) · [Предлагаемый баланс](Docs/BalancePlan.md) · [Git на Windows](Docs/GitWindows.md)
+
+Проверка настроек рыб в Unity доступна через **Sea Fishing → Validate Fishing Rules**. См. [порядок проверки](Docs/Testing.md) и [обновление через PowerShell](Docs/GitWindows.md).

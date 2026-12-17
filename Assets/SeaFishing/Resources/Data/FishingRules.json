@@ -1,5 +1,6 @@
 {
   "capacity": 5,
+  "firstFishDepth": 95,
   "minimumDepth": 420,
   "maximumDepth": 1700,
   "sinkSpeed": 810,
@@ -27,6 +28,11 @@
   "species": [
     {
       "id": "sardine",
+      "rarity": "common",
+      "massGrams": 200,
+      "spawnWeight": 60,
+      "width": 72,
+      "netAllowed": true,
       "displayName": "Сардина",
       "price": 40,
       "minDepth": 95,
@@ -35,6 +41,11 @@
     },
     {
       "id": "mackerel",
+      "rarity": "common",
+      "massGrams": 600,
+      "spawnWeight": 60,
+      "width": 82,
+      "netAllowed": true,
       "displayName": "Скумбрия",
       "price": 65,
       "minDepth": 600,
