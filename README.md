@@ -32,3 +32,5 @@
 - [Руководство разработчика](Docs/DeveloperGuide.md)
 - [Инструкции для Codex](AGENTS.md)
 - [История структурных изменений](CHANGES_RU.md)
+
+[План развития и порядок проверки](Docs/Roadmap.md) · [Предлагаемый баланс](Docs/BalancePlan.md) · [Git на Windows](Docs/GitWindows.md)
