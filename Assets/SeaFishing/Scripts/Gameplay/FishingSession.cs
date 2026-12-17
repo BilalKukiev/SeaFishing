@@ -66,9 +66,10 @@ namespace SeaFishing
                 FishSpecies species = SpeciesPicker.Choose(rules.species, depth, UnityEngine.Random.Range);
                 if (species == null)
                     continue;
+                float margin = Mathf.Max(45f, species.width * .5f);
                 Shoal.Add(new Fish
                 {
-                    X = index % 4 == 0 ? LaneWidth / 2 : UnityEngine.Random.Range(45f, LaneWidth - 45),
+                    X = index % 4 == 0 ? LaneWidth / 2 : UnityEngine.Random.Range(margin, LaneWidth - margin),
                     Depth = depth,
                     Species = species,
                     Speed = UnityEngine.Random.Range(40f, 100f) * (index % 2 == 0 ? 1 : -1)
@@ -92,9 +93,10 @@ namespace SeaFishing
             foreach (Fish fish in Shoal)
             {
                 fish.X += fish.Speed * dt;
-                if (fish.X <= 40 || fish.X >= LaneWidth - 40)
+                float margin = Mathf.Max(40f, fish.Species.width * .5f);
+                if (fish.X <= margin || fish.X >= LaneWidth - margin)
                 {
-                    fish.X = Mathf.Clamp(fish.X, 40, LaneWidth - 40);
+                    fish.X = Mathf.Clamp(fish.X, margin, LaneWidth - margin);
                     fish.Speed = -fish.Speed;
                 }
             }

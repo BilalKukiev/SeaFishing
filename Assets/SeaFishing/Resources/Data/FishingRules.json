@@ -51,6 +51,84 @@
       "minDepth": 600,
       "maxDepth": 1750,
       "spritePath": "Sprites/Fish/Mackerel"
+    },
+    {
+      "id": "horseMackerel",
+      "rarity": "common",
+      "massGrams": 800,
+      "spawnWeight": 50,
+      "width": 86,
+      "netAllowed": true,
+      "displayName": "Ставрида",
+      "price": 115,
+      "minDepth": 1710,
+      "maxDepth": 2700,
+      "spritePath": "Sprites/Fish/HorseMackerel"
+    },
+    {
+      "id": "rockfish",
+      "rarity": "uncommon",
+      "massGrams": 1400,
+      "spawnWeight": 30,
+      "width": 90,
+      "netAllowed": true,
+      "displayName": "Морской окунь",
+      "price": 175,
+      "minDepth": 1900,
+      "maxDepth": 3300,
+      "spritePath": "Sprites/Fish/Rockfish"
+    },
+    {
+      "id": "cod",
+      "rarity": "uncommon",
+      "massGrams": 3000,
+      "spawnWeight": 35,
+      "width": 102,
+      "netAllowed": true,
+      "displayName": "Треска",
+      "price": 235,
+      "minDepth": 2150,
+      "maxDepth": 4300,
+      "spritePath": "Sprites/Fish/Cod"
+    },
+    {
+      "id": "halibut",
+      "rarity": "rare",
+      "massGrams": 5000,
+      "spawnWeight": 12,
+      "width": 108,
+      "netAllowed": true,
+      "displayName": "Палтус",
+      "price": 385,
+      "minDepth": 2650,
+      "maxDepth": 4300,
+      "spritePath": "Sprites/Fish/Halibut"
+    },
+    {
+      "id": "anglerfish",
+      "rarity": "rare",
+      "massGrams": 6000,
+      "spawnWeight": 8,
+      "width": 96,
+      "netAllowed": true,
+      "displayName": "Морской чёрт",
+      "price": 530,
+      "minDepth": 3250,
+      "maxDepth": 4300,
+      "spritePath": "Sprites/Fish/Anglerfish"
+    },
+    {
+      "id": "swordfish",
+      "rarity": "epic",
+      "massGrams": 12000,
+      "spawnWeight": 2,
+      "width": 126,
+      "netAllowed": false,
+      "displayName": "Рыба-меч",
+      "price": 980,
+      "minDepth": 4030,
+      "maxDepth": 4300,
+      "spritePath": "Sprites/Fish/Swordfish"
     }
   ]
 }
