@@ -94,8 +94,7 @@ namespace SeaFishing
             var netData = data.version == 1 ? new NetData { cabin = 1, fish = Array.Empty<string>() } : data.net;
             if (netData == null)
                 throw new InvalidDataException("Отсутствуют данные сети.");
-            Quests.Restore(data.version < 3 ? Array.Empty<QuestState>() : data.quests, netData.cabin);
-            Net.Restore(netData, line);
+            Quests.Restore(data.version < 3 ? Array.Empty<QuestState>() : data.quests, netData, line);
             ledger.Restore(data.balance, counts);
             upgrades.Restore(data.line, data.capacity, data.control);
         }

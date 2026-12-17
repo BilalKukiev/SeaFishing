@@ -22,14 +22,14 @@ namespace SeaFishing
     internal sealed class QuestBook
     {
         private readonly NetSession net;
-        private readonly Dictionary<string, QuestState> states = new Dictionary<string, QuestState>();
+        private Dictionary<string, QuestState> states;
         internal QuestRule[] Rules => net.Rules.quests;
         internal int Cabin => net.Cabin;
 
         internal QuestBook(NetSession net)
         {
             this.net = net;
-            Restore(Array.Empty<QuestState>(), 1);
+            states = ReadStates(Array.Empty<QuestState>(), 1);
         }
 
         internal static void Validate(FishingRules rules)
@@ -37,20 +37,29 @@ namespace SeaFishing
             var ids = new HashSet<string>();
             if (rules.quests == null || rules.quests.Length == 0)
                 throw new ArgumentException("Отсутствуют квесты.");
+            var counts = new int[rules.cabins.Length + 1];
+            var capacity = rules.upgrades.catchCapacity;
+            int limit = capacity.Length == 0 ? rules.capacity : capacity[capacity.Length - 1].value;
             foreach (var q in rules.quests)
             {
                 if (q == null || string.IsNullOrWhiteSpace(q.id) || !ids.Add(q.id) ||
                     q.reward <= 0 || q.target <= 0 || q.cabin < 0 || q.cabin > rules.cabins.Length)
                     throw new ArgumentException($"Проверьте параметры квеста {q?.id}.");
+                counts[q.cabin]++;
                 if (q.kind == "species")
                 {
                     if (q.cabin != 0 || !Array.Exists(rules.species, f => f.id == q.speciesId))
                         throw new ArgumentException($"Проверьте вид для квеста {q.id}.");
                 }
                 else if (q.cabin == 0 || (q.kind != "rod" && q.kind != "sale" && q.kind != "cast") ||
-                    (q.kind == "cast" && q.target > rules.upgrades.catchCapacity[rules.upgrades.catchCapacity.Length - 1].value))
+                    (q.kind == "cast" && q.target > limit))
                     throw new ArgumentException($"Недоступная цель квеста {q.id}.");
             }
+            if (Array.Exists(counts, n => n == 0))
+                throw new ArgumentException("Не хватает заданий хижины или побочных заданий.");
+            for (int i = 1; i < counts.Length; i++)
+                if (counts[i] > 4)
+                    throw new ArgumentException($"На уровне {i} помещается до четырёх заданий.");
         }
 
         internal QuestState State(QuestRule q) => states[q.id];
@@ -86,7 +95,14 @@ namespace SeaFishing
             id = q.id, progress = State(q).progress, claimed = State(q).claimed
         });
 
-        internal void Restore(QuestState[] saved, int cabin)
+        internal void Restore(QuestState[] saved, NetData profile, float line)
+        {
+            var validated = ReadStates(saved, profile.cabin);
+            net.Restore(profile, line);
+            states = validated;
+        }
+
+        private Dictionary<string, QuestState> ReadStates(QuestState[] saved, int cabin)
         {
             if (saved == null)
                 throw new InvalidDataException("Отсутствует прогресс квестов.");
@@ -103,9 +119,10 @@ namespace SeaFishing
                     progress = item.claimed ? q.target : Math.Min(q.target, item.progress)
                 });
             }
-            states.Clear();
             foreach (var q in Rules)
-                states.Add(q.id, loaded.TryGetValue(q.id, out var value) ? value : new QuestState { id = q.id });
+                if (!loaded.ContainsKey(q.id))
+                    loaded.Add(q.id, new QuestState { id = q.id });
+            return loaded;
         }
     }
 }
