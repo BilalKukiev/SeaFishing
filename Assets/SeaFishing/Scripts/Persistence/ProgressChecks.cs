@@ -16,7 +16,7 @@ namespace SeaFishing
             try
             {
                 Run(directory, FishingRulesLoader.Load());
-                Debug.Log("Проверены покупки, продажа, сохранение и восстановление резервной копии.");
+                Debug.Log("Проверены снасти, сеть, хижина, перенос профиля и восстановление копии.");
             }
             finally
             {
@@ -83,6 +83,37 @@ namespace SeaFishing
             net.CycleDepth();
             Require(net.Depth == 700 && !net.Tick(12, (a, b) => a));
             Require(reader.Save() && reader.Load() == null && net.Elapsed == 12 && net.Capacity == 6);
+
+            string migration = Directory.CreateDirectory(Path.Combine(directory, "migration")).FullName;
+            string oldPath = Path.Combine(migration, "sea-fishing-v1.json");
+            var old = new SaveData
+            {
+                version = 1, savedUtc = 1, balance = 150000, capacity = 1, control = 2,
+                catches = new[] { new SavedCatch { id = rules.species[0].id, count = 3 } }
+            };
+            string original = UnityEngine.JsonUtility.ToJson(old, true);
+            File.WriteAllText(oldPath, original);
+            var migrated = new SaveService(migration, rules, levels, restored);
+            Require(migrated.Load() == null && restored.Quantity == 3 && restored.Balance == old.balance);
+            Require(levels.Level(UpgradeKind.CatchCapacity) == 1 && levels.Level(UpgradeKind.HookControl) == 2);
+            net = migrated.Net;
+            Require(net.Cabin == 1 && net.Buy(HarborUpgrade.Cabin));
+            Require(!net.Buy(HarborUpgrade.Depth));
+            for (int i = 0; i < rules.upgrades.lineLength.Length; i++)
+                Require(levels.TryPurchase(UpgradeKind.LineLength, CastPhase.Ready, restored));
+            for (int i = 2; i < rules.cabins.Length; i++)
+                Require(net.Buy(HarborUpgrade.Cabin));
+            for (int i = 1; i < rules.netCapacity.Length; i++)
+                Require(net.Buy(HarborUpgrade.Capacity));
+            for (int i = 1; i < rules.netDepth.Length; i++)
+                Require(net.Buy(HarborUpgrade.Depth));
+            foreach (HarborUpgrade kind in Enum.GetValues(typeof(HarborUpgrade)))
+                Require(!net.Buy(kind));
+            Require(net.Tick(999, (a, b) => b - 1) && net.Full && net.Elapsed == 0);
+            Require(migrated.Save() && File.ReadAllText(oldPath) == original);
+            Require(migrated.Load() == null && net.Cabin == 5 && net.Catch.Count == 18 && net.Depth == 3700);
+            foreach (var fish in net.Catch)
+                Require(fish.netAllowed && fish.minDepth <= net.Depth && fish.maxDepth >= net.Depth);
         }
 
         private static void Require(bool condition)
