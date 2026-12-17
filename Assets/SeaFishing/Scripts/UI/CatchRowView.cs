@@ -10,8 +10,15 @@ namespace SeaFishing
 
         public void Bind(FishSpecies species, Sprite sprite)
         {
-            speciesName.text = species.displayName;
-            unitPrice.text = $"{species.price} монет / шт.";
+            string rarity = species.rarity switch
+            {
+                "epic" => "Эпическая",
+                "rare" => "Редкая",
+                "uncommon" => "Необычная",
+                _ => "Обычная"
+            };
+            speciesName.text = $"{species.displayName}\n{rarity}";
+            unitPrice.text = $"{species.price} монет / шт.\n{species.massGrams / 1000.0:0.##} кг / шт.";
             icon.sprite = sprite;
             icon.preserveAspect = true;
         }

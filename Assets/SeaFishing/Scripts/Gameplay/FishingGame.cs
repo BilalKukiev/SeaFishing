@@ -17,6 +17,7 @@ namespace SeaFishing
         private readonly CatchLedger ledger = new();
         private readonly Dictionary<FishSpecies, Sprite> sprites = new();
         private readonly Dictionary<FishSpecies, CatchRowView> rows = new();
+        [SerializeField] private ScrollRect catchScroll;
         [SerializeField] private CatchRowView rowTemplate;
         [SerializeField] private Image fishPrefab;
         [SerializeField] private Button settingsButton, menuButton, resumeButton, dismissMenuButton;
@@ -251,17 +252,26 @@ namespace SeaFishing
         {
             empty.text = "Улов пока пуст. Забрось удочку, чтобы поймать первую рыбу.";
             int value = ledger.Value;
-            float top = -136;
+            const float rowHeight = 109;
+            int visible = 0;
+            long grams = 0;
             foreach (var species in rules.species)
             {
                 int count = ledger.Count(species);
-                rows[species].Display(count, species.price, top);
+                rows[species].Display(count, species.price, -visible * rowHeight);
+                grams += (long)count * species.massGrams;
                 if (count > 0)
-                    top -= 109;
+                    visible++;
+            }
+            catchScroll.content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, visible * rowHeight);
+            if (visible == 0)
+            {
+                catchScroll.StopMovement();
+                catchScroll.content.anchoredPosition = Vector2.zero;
             }
             balance.text = $"Баланс  {ledger.Balance}";
             RefreshUpgrades();
-            total.text = $"Итого за улов   {value} монет";
+            total.text = $"{ledger.Quantity} шт.  ·  {grams / 1000.0:0.##} кг  ·  {value} монет";
             empty.gameObject.SetActive(value == 0);
             sellButton.interactable = value > 0;
             catchIndicator.SetActive(value > 0);
