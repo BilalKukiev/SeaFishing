@@ -42,6 +42,31 @@ namespace SeaFishing
             CheckTiers(rules.upgrades.lineLength, rules.maximumDepth, "lineLength");
             CheckTiers(rules.upgrades.catchCapacity, rules.capacity, "catchCapacity", rules.fishPerCast);
             CheckTiers(rules.upgrades.hookControl, rules.hookSpeed, "hookControl");
+            if (rules.netInterval <= 0 || rules.netCapacity == null || rules.netDepth == null ||
+                rules.netCapacity.Length == 0 || rules.netDepth.Length == 0 || rules.cabins?.Length != 5)
+                throw new ArgumentException("Проверьте настройки сети и хижины.");
+            foreach (var tiers in new[] { rules.netCapacity, rules.netDepth })
+            {
+                if (tiers[0] == null || tiers[0].price != 0 || tiers[0].value <= 0)
+                    throw new ArgumentException("Неверная начальная характеристика сети.");
+                CheckTiers(new List<UpgradeTier>(tiers).GetRange(1, tiers.Length - 1).ToArray(),
+                    tiers[0].value, "net");
+            }
+            if (rules.netCapacity[rules.netCapacity.Length - 1].value > 18 ||
+                rules.netDepth[0].value > rules.maximumDepth)
+                throw new ArgumentException("Проверьте пределы сети.");
+            foreach (var tier in rules.netDepth)
+                if (!Array.Exists(rules.species, f => f.netAllowed && f.minDepth <= tier.value && tier.value <= f.maxDepth))
+                    throw new ArgumentException($"Нет рыбы для сети на глубине {tier.value}.");
+            for (int i = 0; i < rules.cabins.Length; i++)
+            {
+                var c = rules.cabins[i];
+                var prev = i == 0 ? null : rules.cabins[i - 1];
+                if (c == null || c.capacityLevel >= rules.netCapacity.Length || c.depthLevel >= rules.netDepth.Length ||
+                    (i == 0 ? c.price != 0 || c.capacityLevel != 0 || c.depthLevel != 0 :
+                     c.price <= prev.price || c.capacityLevel < prev.capacityLevel || c.depthLevel < prev.depthLevel))
+                    throw new ArgumentException($"Неверные параметры хижины {i + 1}.");
+            }
         }
 
         private static void CheckTiers(UpgradeTier[] tiers, float value, string name, int limit = int.MaxValue)

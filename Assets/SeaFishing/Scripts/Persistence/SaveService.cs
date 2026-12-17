@@ -11,11 +11,13 @@ namespace SeaFishing
         private readonly FishingRules rules;
         private readonly FishingUpgrades upgrades;
         private readonly CatchLedger ledger;
+        internal readonly NetSession Net;
         private bool readOnly;
 
         internal SaveService(string directory, FishingRules rules, FishingUpgrades upgrades, CatchLedger ledger)
         {
-            path = Path.Combine(directory, "sea-fishing-v1.json");
+            Net = new NetSession(rules, upgrades, ledger);
+            path = Path.Combine(directory, "sea-fishing-v2.json");
             this.rules = rules;
             this.upgrades = upgrades;
             this.ledger = ledger;
@@ -23,19 +25,23 @@ namespace SeaFishing
 
         internal string Load()
         {
-            if (!File.Exists(path) && !File.Exists(path + ".bak"))
+            bool legacy = !File.Exists(path) && !File.Exists(path + ".bak");
+            string source = legacy ? Path.Combine(Path.GetDirectoryName(path), "sea-fishing-v1.json") : path;
+            if (!File.Exists(source) && !File.Exists(source + ".bak"))
                 return null;
 
-            foreach (string file in new[] { path, path + ".bak" })
+            foreach (string file in new[] { source, source + ".bak" })
             {
                 if (!File.Exists(file))
                     continue;
                 try
                 {
                     var data = JsonUtility.FromJson<SaveData>(File.ReadAllText(file));
-                    if (data != null && data.version > 1)
+                    if (data != null && data.version > 2)
                         break;
                     Restore(data);
+                    if (legacy)
+                        return file == source ? null : "Загружена резервная копия старого профиля";
                     if (file == path)
                         return null;
 
@@ -56,7 +62,7 @@ namespace SeaFishing
 
         internal void Restore(SaveData data)
         {
-            if (data == null || data.version != 1 || data.savedUtc <= 0 || data.balance < 0 ||
+            if (data == null || (data.version != 1 && data.version != 2) || data.savedUtc <= 0 || data.balance < 0 ||
                 data.catches == null || data.catches.Length > rules.species.Length ||
                 data.line < 0 || data.line > upgrades.MaxLevel(UpgradeKind.LineLength) ||
                 data.capacity < 0 || data.capacity > upgrades.MaxLevel(UpgradeKind.CatchCapacity) ||
@@ -75,6 +81,8 @@ namespace SeaFishing
                     throw new InvalidDataException("Слишком большая стоимость улова.");
                 counts.Add(species, item.count);
             }
+            float line = data.line == 0 ? rules.maximumDepth : rules.upgrades.lineLength[data.line - 1].value;
+            Net.Restore(data.version == 1 ? new NetData { cabin = 1, fish = Array.Empty<string>() } : data.net, line);
             ledger.Restore(data.balance, counts);
             upgrades.Restore(data.line, data.capacity, data.control);
         }
@@ -91,7 +99,8 @@ namespace SeaFishing
 
             var data = new SaveData
             {
-                version = 1,
+                version = 2,
+                net = Net.Snapshot(),
                 savedUtc = DateTime.UtcNow.Ticks,
                 balance = ledger.Balance,
                 line = upgrades.Level(UpgradeKind.LineLength),

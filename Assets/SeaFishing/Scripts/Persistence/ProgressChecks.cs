@@ -61,11 +61,28 @@ namespace SeaFishing
             foreach (UpgradeKind kind in Enum.GetValues(typeof(UpgradeKind)))
                 Require(levels.Level(kind) == levels.MaxLevel(kind));
 
-            File.WriteAllText(Path.Combine(directory, "sea-fishing-v1.json"), "{}");
+            File.WriteAllText(Path.Combine(directory, "sea-fishing-v2.json"), "{}");
             Require(reader.Load() != null && restored.Balance == 0 && restored.Value == value);
             foreach (var fish in rules.species)
                 Require(restored.Count(fish) == 1);
             Require(reader.Save() && reader.Load() == null);
+
+            var net = reader.Net;
+            Require(!net.Tick(90, (a, b) => a) && !net.Buy(HarborUpgrade.Capacity));
+            restored.Sell();
+            Require(net.Buy(HarborUpgrade.Cabin));
+            Require(!net.Tick(29, (a, b) => a) && net.Tick(1, (a, b) => a));
+            Require(net.Tick(90, (a, b) => a) && net.Full && !net.Tick(90, (a, b) => a));
+            Require(reader.Save());
+            int balance = restored.Balance;
+            Require(net.Collect() == 4 && net.Collect() == 0 && restored.Balance == balance);
+            Require(reader.Load() == null && net.Full && restored.Quantity == 0);
+            Require(net.Collect() == 4 && restored.Quantity == 4);
+            Require(net.Buy(HarborUpgrade.Capacity) && !net.Buy(HarborUpgrade.Capacity));
+            Require(net.Buy(HarborUpgrade.Depth) && net.Depth == 1750);
+            net.CycleDepth();
+            Require(net.Depth == 700 && !net.Tick(12, (a, b) => a));
+            Require(reader.Save() && reader.Load() == null && net.Elapsed == 12 && net.Capacity == 6);
         }
 
         private static void Require(bool condition)

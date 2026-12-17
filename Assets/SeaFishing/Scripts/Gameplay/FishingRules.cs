@@ -6,6 +6,9 @@ namespace SeaFishing
     public sealed class FishingRules
     {
         public FishSpecies[] species;
+        public int netInterval;
+        public UpgradeTier[] netCapacity, netDepth;
+        public CabinTier[] cabins;
         public int capacity;
         public float firstFishDepth;
         public float minimumDepth;
@@ -16,6 +19,12 @@ namespace SeaFishing
         public UpgradeRules upgrades;
         public float powerCycleSeconds;
         public int fishPerCast;
+    }
+
+    [Serializable]
+    public sealed class CabinTier
+    {
+        public int price, capacityLevel, depthLevel;
     }
 
     [Serializable]
