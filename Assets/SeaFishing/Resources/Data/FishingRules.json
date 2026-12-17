@@ -1,4 +1,31 @@
 {
+  "netInterval": 30,
+  "netCapacity": [
+    { "value": 4, "price": 0 },
+    { "value": 6, "price": 450 },
+    { "value": 8, "price": 750 },
+    { "value": 10, "price": 1250 },
+    { "value": 12, "price": 2050 },
+    { "value": 14, "price": 3350 },
+    { "value": 16, "price": 5550 },
+    { "value": 18, "price": 9100 }
+  ],
+  "netDepth": [
+    { "value": 700, "price": 0 },
+    { "value": 1750, "price": 700 },
+    { "value": 2000, "price": 1200 },
+    { "value": 2400, "price": 1950 },
+    { "value": 2800, "price": 3150 },
+    { "value": 3300, "price": 5200 },
+    { "value": 3700, "price": 8600 }
+  ],
+  "cabins": [
+    { "price": 0, "capacityLevel": 0, "depthLevel": 0 },
+    { "price": 800, "capacityLevel": 1, "depthLevel": 1 },
+    { "price": 2400, "capacityLevel": 3, "depthLevel": 3 },
+    { "price": 7200, "capacityLevel": 5, "depthLevel": 5 },
+    { "price": 21600, "capacityLevel": 7, "depthLevel": 6 }
+  ],
   "capacity": 5,
   "firstFishDepth": 95,
   "minimumDepth": 420,

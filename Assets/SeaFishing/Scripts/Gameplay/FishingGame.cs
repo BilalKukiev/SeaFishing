@@ -15,6 +15,8 @@ namespace SeaFishing
         private FishingRules rules;
         private FishingSession session;
         private SaveService saves;
+        [SerializeField] private HarborView harbor;
+        private bool suspended;
         private readonly CatchLedger ledger = new();
         private readonly Dictionary<FishSpecies, Sprite> sprites = new();
         private readonly Dictionary<FishSpecies, CatchRowView> rows = new();
@@ -63,6 +65,11 @@ namespace SeaFishing
                 view.Bind(species, sprite);
                 rows.Add(species, view);
             }
+            harbor.Bind(saves.Net, ledger, sprites, message =>
+            {
+                RefreshLedger();
+                ShowToast(saves.Save() ? message : "Изменения не сохранены");
+            });
             for (int index = 0; index < tabs.Count; index++)
             {
                 int tab = index;
@@ -70,8 +77,10 @@ namespace SeaFishing
                 {
                     if (tab < pages.Count)
                         Select(tab);
+                    else if (session.Phase == CastPhase.Ready)
+                        harbor.Open(tab == 4);
                     else
-                        ShowToast("Скоро");
+                        ShowToast("Сначала заверши заброс");
                 });
             }
             castButton.onClick.AddListener(PressCast);
@@ -118,9 +127,40 @@ namespace SeaFishing
         }
 
 
+        private void OnApplicationPause(bool paused)
+        {
+            suspended = paused;
+            if (paused)
+                SaveTimer();
+        }
+
+        private void OnApplicationQuit() => SaveTimer();
+
+        private void SaveTimer()
+        {
+            if (saves != null && saves.Net.Open && !saves.Save())
+                ShowToast("Таймер сети не сохранён");
+        }
+
         private void Update()
         {
-
+            if (suspended)
+                return;
+            if (saves.Net.Tick(Time.deltaTime, UnityEngine.Random.Range))
+            {
+                harbor.Refresh();
+                if (!saves.Save())
+                    ShowToast("Улов сети не сохранён");
+            }
+            harbor.RefreshTimer();
+            if (toast.gameObject.activeSelf && Time.unscaledTime >= toastUntil)
+                toast.gameObject.SetActive(false);
+            if (harbor.Visible)
+            {
+                if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                    harbor.Close();
+                return;
+            }
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
                 SetMenuVisible(!menu.gameObject.activeSelf);
             if (menu.gameObject.activeSelf)
@@ -135,8 +175,6 @@ namespace SeaFishing
             }
             session.Step(Mathf.Min(Time.deltaTime, .05f), pointerX);
             SyncFishing();
-            if (toast.gameObject.activeSelf && Time.unscaledTime >= toastUntil)
-                toast.gameObject.SetActive(false);
         }
 
 
@@ -276,6 +314,7 @@ namespace SeaFishing
                 catchScroll.StopMovement();
                 catchScroll.content.anchoredPosition = Vector2.zero;
             }
+            harbor.Refresh();
             balance.text = $"Баланс  {ledger.Balance}";
             RefreshUpgrades();
             total.text = $"{ledger.Quantity} шт.  ·  {grams / 1000.0:0.##} кг  ·  {value} монет";

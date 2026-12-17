@@ -5,6 +5,7 @@ namespace SeaFishing
     [Serializable]
     internal sealed class SaveData
     {
+        public NetData net;
         public int version;
         public long savedUtc;
         public int balance;
@@ -12,6 +13,14 @@ namespace SeaFishing
         public int capacity;
         public int control;
         public SavedCatch[] catches;
+    }
+
+    [Serializable]
+    internal sealed class NetData
+    {
+        public int cabin, capacity, depth, selected;
+        public float elapsed;
+        public string[] fish;
     }
 
     [Serializable]
