@@ -17,6 +17,19 @@ namespace SeaFishing
             Value += species.price;
         }
 
+        internal void Restore(int balance, Dictionary<FishSpecies, int> counts)
+        {
+            quantities.Clear();
+            Balance = balance;
+            Quantity = Value = 0;
+            foreach (var pair in counts)
+            {
+                quantities.Add(pair.Key, pair.Value);
+                Quantity += pair.Value;
+                Value += pair.Key.price * pair.Value;
+            }
+        }
+
         public bool TrySpend(int price)
         {
             if (price <= 0 || Balance < price)

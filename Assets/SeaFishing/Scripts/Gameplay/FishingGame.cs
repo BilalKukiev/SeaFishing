@@ -14,6 +14,7 @@ namespace SeaFishing
         [SerializeField] private UpgradeOfferView[] upgradeOffers = System.Array.Empty<UpgradeOfferView>();
         private FishingRules rules;
         private FishingSession session;
+        private SaveService saves;
         private readonly CatchLedger ledger = new();
         private readonly Dictionary<FishSpecies, Sprite> sprites = new();
         private readonly Dictionary<FishSpecies, CatchRowView> rows = new();
@@ -51,6 +52,8 @@ namespace SeaFishing
                 return;
             }
             session = new FishingSession(rules);
+            saves = new SaveService(Application.persistentDataPath, rules, session.Upgrades, ledger);
+            string notice = saves.Load();
             session.CastFinished += FinishCast;
             foreach (FishSpecies species in rules.species)
             {
@@ -108,6 +111,8 @@ namespace SeaFishing
             };
             SetMenuVisible(false);
             Select(0);
+            if (notice != null)
+                ShowToast(notice);
             RefreshLedger();
             SyncFishing();
         }
@@ -223,6 +228,8 @@ namespace SeaFishing
                 if (fish.Caught)
                     ledger.Store(fish.Species);
             RefreshLedger();
+            if (amount > 0 && !saves.Save())
+                ShowToast("Улов не сохранён");
             status.text = amount == 0 ? "Заход завершён без улова" : $"Поймано за заброс: {amount}";
         }
 
@@ -230,7 +237,7 @@ namespace SeaFishing
         {
             int proceeds = ledger.Sell();
             RefreshLedger();
-            ShowToast($"+{proceeds} монет за улов");
+            ShowToast(saves.Save() ? $"+{proceeds} монет за улов" : "Продажа не сохранена");
         }
 
         private void BuyUpgrade(UpgradeKind kind)
@@ -239,7 +246,7 @@ namespace SeaFishing
                 return;
 
             RefreshLedger();
-            ShowToast("Улучшение куплено");
+            ShowToast(saves.Save() ? "Улучшение куплено" : "Покупка не сохранена");
         }
 
         private void RefreshUpgrades()
