@@ -61,7 +61,7 @@ namespace SeaFishing
             foreach (UpgradeKind kind in Enum.GetValues(typeof(UpgradeKind)))
                 Require(levels.Level(kind) == levels.MaxLevel(kind));
 
-            File.WriteAllText(Path.Combine(directory, "sea-fishing-v2.json"), "{}");
+            File.WriteAllText(Path.Combine(directory, "sea-fishing-v3.json"), "{}");
             Require(reader.Load() != null && restored.Balance == 0 && restored.Value == value);
             foreach (var fish in rules.species)
                 Require(restored.Count(fish) == 1);

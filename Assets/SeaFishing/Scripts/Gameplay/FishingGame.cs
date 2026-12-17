@@ -264,7 +264,11 @@ namespace SeaFishing
             pointerX = null;
             foreach (var fish in session.Shoal)
                 if (fish.Caught)
+                {
                     ledger.Store(fish.Species);
+                    saves.Quests.RecordFish(fish.Species);
+                }
+            saves.Quests.RecordCast(amount);
             RefreshLedger();
             if (amount > 0 && !saves.Save())
                 ShowToast("Улов не сохранён");
@@ -274,6 +278,7 @@ namespace SeaFishing
         private void Sell()
         {
             int proceeds = ledger.Sell();
+            saves.Quests.RecordSale(proceeds);
             RefreshLedger();
             ShowToast(saves.Save() ? $"+{proceeds} монет за улов" : "Продажа не сохранена");
         }

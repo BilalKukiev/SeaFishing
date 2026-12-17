@@ -42,6 +42,7 @@ namespace SeaFishing
             CheckTiers(rules.upgrades.lineLength, rules.maximumDepth, "lineLength");
             CheckTiers(rules.upgrades.catchCapacity, rules.capacity, "catchCapacity", rules.fishPerCast);
             CheckTiers(rules.upgrades.hookControl, rules.hookSpeed, "hookControl");
+            QuestBook.Validate(rules);
             if (rules.netInterval <= 0 || rules.netCapacity == null || rules.netDepth == null ||
                 rules.netCapacity.Length == 0 || rules.netDepth.Length == 0 || rules.cabins?.Length != 5)
                 throw new ArgumentException("Проверьте настройки сети и хижины.");

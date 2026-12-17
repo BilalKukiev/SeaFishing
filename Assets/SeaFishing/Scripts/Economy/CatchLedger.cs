@@ -30,6 +30,14 @@ namespace SeaFishing
             }
         }
 
+        internal bool CreditReward(int reward)
+        {
+            if (reward <= 0 || (long)Balance + Value + reward > int.MaxValue)
+                return false;
+            Balance += reward;
+            return true;
+        }
+
         public bool TrySpend(int price)
         {
             if (price <= 0 || Balance < price)
