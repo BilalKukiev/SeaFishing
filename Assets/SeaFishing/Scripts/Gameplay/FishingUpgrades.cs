@@ -40,6 +40,13 @@ namespace SeaFishing
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
 
+        internal void Restore(int line, int capacity, int control)
+        {
+            levels[UpgradeKind.LineLength] = line;
+            levels[UpgradeKind.CatchCapacity] = capacity;
+            levels[UpgradeKind.HookControl] = control;
+        }
+
         internal int Level(UpgradeKind kind) => levels.TryGetValue(kind, out int level) ? level : 0;
         internal int MaxLevel(UpgradeKind kind) => Tiers(kind)?.Length ?? 0;
 
