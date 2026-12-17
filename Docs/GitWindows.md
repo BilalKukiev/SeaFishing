@@ -21,16 +21,16 @@ git stash list
 git status -sb
 ```
 
-Ключ -u включает новые неигнорируемые файлы. Продолжайте с чистым деревом. Для просмотра PR с правилами рыб до слияния выполните после fetch следующие команды. Для следующих этапов подставляйте ветку соответствующего PR.
+Ключ -u включает новые неигнорируемые файлы. Продолжайте с чистым деревом. Для просмотра PR с сетью и хижиной до слияния выполните после fetch следующие команды. Для следующих этапов подставляйте ветку соответствующего PR.
 
 ```powershell
-git switch feature/deep-fishing
-git pull --ff-only origin feature/deep-fishing
-git diff --stat 84e19ec...HEAD
-git diff --check 84e19ec...HEAD
+git switch feature/net-cabin
+git pull --ff-only origin feature/net-cabin
+git diff --stat 52061e6...HEAD
+git diff --check 52061e6...HEAD
 ```
 
-В GitHub → Pull requests откройте PR с базой main. Проверьте Files changed, результаты проверок и отсутствие лишних файлов. Сначала слейте проверенный PR №3 обычным merge. В следующем PR проверьте также PNG, Canvas, сохранения и покупки. Для игровых этапов сначала выполните [Testing](Testing.md). После согласования выберите Merge pull request → Confirm merge. Слияние документации само по себе не разрешает реализацию спорных механик.
+В GitHub → Pull requests откройте PR с базой main. Проверьте Files changed, результаты проверок и отсутствие лишних файлов. PR №3 и №4 уже объединены с main. Проверьте PNG, Canvas, перенос профиля и покупки. Для игровых этапов сначала выполните [Testing](Testing.md). После согласования выберите Merge pull request → Confirm merge. Слияние документации само по себе не разрешает реализацию спорных механик.
 
 ```powershell
 git switch main
@@ -51,10 +51,10 @@ git commit -m "Уточнить баланс после тестов"
 git push -u origin docs/balance-review
 ```
 
-В Unity Hub откройте исходную папку в 6000.6.4f1, дождитесь импорта, проверьте Console, откройте Assets/SeaFishing/Scenes/SeaFishingCanvas.unity и нажмите Play. Проверьте размеры рыб и команду проверки правил. Для сравнения с исходной версией используйте отдельную папку из корня проекта:
+В Unity Hub откройте исходную папку в 6000.6.4f1, дождитесь импорта, проверьте Console, откройте Assets/SeaFishing/Scenes/SeaFishingCanvas.unity и нажмите Play. Запустите Validate Fishing Rules и Check Progress в меню Sea Fishing. Проверьте хижину, таймер и сбор. Для сравнения с исходной версией используйте отдельную папку из корня проекта:
 
 ```powershell
-git worktree add --detach ..\SeaFishing-before-depth 84e19ec
+git worktree add --detach ..\SeaFishing-before-net 52061e6
 ```
 
 Для отмены уже слитого PR на GitHub используйте Revert и проверьте новый PR перед слиянием. Локальные сохранения игры предварительно скопируйте отдельно.
