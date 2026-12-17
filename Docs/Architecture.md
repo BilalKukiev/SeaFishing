@@ -45,3 +45,5 @@
 В `Resources/Sprites/Environment` лежат `Boat`, `Fisherman`, `Sunset`, `DeepWater`. В `Sprites/Fish` лежат `Sardine` и `Mackerel`. В `Sprites/UI` используются `ButtonFace`, `NavigationButton`, `MenuFrame`, `PanelFill`. Все десять ресурсов — PNG. Разметку, кнопки и привязки хранит Canvas-сцена. Скрипты обновляют состояния, положение крючка и визуал рыб.
 
 `Packages/manifest.json` задаёт URP 17.6.0, Input System 1.20.0, uGUI 2.6.0 и Test Framework 1.8.0. Там же перечислены инструменты 2D, импортеры Aseprite и PSD, Tilemap, Timeline, Visual Scripting и редакторские пакеты. Транзитивные версии фиксирует `packages-lock.json`. `ProjectSettings/ProjectSettings.asset` использует `activeInputHandler: 1`, название продукта `Sea_fishing` и базовое разрешение 1920 × 1080. Профили URP и файл действий ввода находятся в `Assets/Settings`.
+
+[Повторный аудит и план расширения](Progression.md) по состоянию на 3c409fd.
