@@ -12,12 +12,15 @@ namespace SeaFishing
         private readonly FishingUpgrades upgrades;
         private readonly CatchLedger ledger;
         internal readonly NetSession Net;
+        internal readonly QuestBook Quests;
         private bool readOnly;
 
         internal SaveService(string directory, FishingRules rules, FishingUpgrades upgrades, CatchLedger ledger)
         {
             Net = new NetSession(rules, upgrades, ledger);
-            path = Path.Combine(directory, "sea-fishing-v2.json");
+            Quests = new QuestBook(Net);
+            Net.FishCaught += Quests.RecordFish;
+            path = Path.Combine(directory, "sea-fishing-v3.json");
             this.rules = rules;
             this.upgrades = upgrades;
             this.ledger = ledger;
@@ -26,7 +29,13 @@ namespace SeaFishing
         internal string Load()
         {
             bool legacy = !File.Exists(path) && !File.Exists(path + ".bak");
-            string source = legacy ? Path.Combine(Path.GetDirectoryName(path), "sea-fishing-v1.json") : path;
+            string source = path;
+            if (legacy)
+            {
+                source = Path.Combine(Path.GetDirectoryName(path), "sea-fishing-v2.json");
+                if (!File.Exists(source) && !File.Exists(source + ".bak"))
+                    source = Path.Combine(Path.GetDirectoryName(path), "sea-fishing-v1.json");
+            }
             if (!File.Exists(source) && !File.Exists(source + ".bak"))
                 return null;
 
@@ -37,7 +46,7 @@ namespace SeaFishing
                 try
                 {
                     var data = JsonUtility.FromJson<SaveData>(File.ReadAllText(file));
-                    if (data != null && data.version > 2)
+                    if (data != null && data.version > 3)
                         break;
                     Restore(data);
                     if (legacy)
@@ -62,7 +71,7 @@ namespace SeaFishing
 
         internal void Restore(SaveData data)
         {
-            if (data == null || (data.version != 1 && data.version != 2) || data.savedUtc <= 0 || data.balance < 0 ||
+            if (data == null || (data.version < 1 || data.version > 3) || data.savedUtc <= 0 || data.balance < 0 ||
                 data.catches == null || data.catches.Length > rules.species.Length ||
                 data.line < 0 || data.line > upgrades.MaxLevel(UpgradeKind.LineLength) ||
                 data.capacity < 0 || data.capacity > upgrades.MaxLevel(UpgradeKind.CatchCapacity) ||
@@ -82,9 +91,28 @@ namespace SeaFishing
                 counts.Add(species, item.count);
             }
             float line = data.line == 0 ? rules.maximumDepth : rules.upgrades.lineLength[data.line - 1].value;
-            Net.Restore(data.version == 1 ? new NetData { cabin = 1, fish = Array.Empty<string>() } : data.net, line);
+            var netData = data.version == 1 ? new NetData { cabin = 1, fish = Array.Empty<string>() } : data.net;
+            if (netData == null)
+                throw new InvalidDataException("Отсутствуют данные сети.");
+            Quests.Restore(data.version < 3 ? Array.Empty<QuestState>() : data.quests, netData, line);
             ledger.Restore(data.balance, counts);
             upgrades.Restore(data.line, data.capacity, data.control);
+        }
+
+        internal bool Claim(string id)
+        {
+            var quest = Array.Find(Quests.Rules, q => q.id == id);
+            if (readOnly || quest == null || !Quests.Ready(quest) || !ledger.CreditReward(quest.reward))
+                return false;
+
+            var state = Quests.State(quest);
+            state.claimed = true;
+            if (Save())
+                return true;
+
+            state.claimed = false;
+            ledger.TrySpend(quest.reward);
+            return false;
         }
 
         internal bool Save()
@@ -99,7 +127,8 @@ namespace SeaFishing
 
             var data = new SaveData
             {
-                version = 2,
+                version = 3,
+                quests = Quests.Snapshot(),
                 net = Net.Snapshot(),
                 savedUtc = DateTime.UtcNow.Ticks,
                 balance = ledger.Balance,

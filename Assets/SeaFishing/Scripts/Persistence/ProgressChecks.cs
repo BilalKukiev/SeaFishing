@@ -16,7 +16,7 @@ namespace SeaFishing
             try
             {
                 Run(directory, FishingRulesLoader.Load());
-                Debug.Log("Проверены снасти, сеть, хижина, перенос профиля и восстановление копии.");
+                Debug.Log("Проверены квесты, снасти, сеть, хижина, перенос профиля и восстановление копии.");
             }
             finally
             {
@@ -61,7 +61,7 @@ namespace SeaFishing
             foreach (UpgradeKind kind in Enum.GetValues(typeof(UpgradeKind)))
                 Require(levels.Level(kind) == levels.MaxLevel(kind));
 
-            File.WriteAllText(Path.Combine(directory, "sea-fishing-v2.json"), "{}");
+            File.WriteAllText(Path.Combine(directory, "sea-fishing-v3.json"), "{}");
             Require(reader.Load() != null && restored.Balance == 0 && restored.Value == value);
             foreach (var fish in rules.species)
                 Require(restored.Count(fish) == 1);
@@ -114,6 +114,82 @@ namespace SeaFishing
             Require(migrated.Load() == null && net.Cabin == 5 && net.Catch.Count == 18 && net.Depth == 3700);
             foreach (var fish in net.Catch)
                 Require(fish.netAllowed && fish.minDepth <= net.Depth && fish.maxDepth >= net.Depth);
+            CheckQuests(directory, rules);
+        }
+
+        private static void CheckQuests(string directory, FishingRules rules)
+        {
+            string folder = Directory.CreateDirectory(Path.Combine(directory, "quests")).FullName;
+            var ledger = new CatchLedger();
+            var saves = new SaveService(folder, rules, new FishingUpgrades(rules), ledger);
+            var book = saves.Quests;
+            var first = Array.Find(book.Rules, q => q.id == "cabin1-rod");
+            var second = Array.Find(book.Rules, q => q.id == "cabin2-rod");
+            var sale = Array.Find(book.Rules, q => q.id == "cabin1-sale");
+            var best = Array.Find(book.Rules, q => q.id == "cabin1-cast");
+            var fish = rules.species[0];
+            var side = Array.Find(book.Rules, q => q.speciesId == fish.id);
+
+            var old = new SaveData
+            {
+                version = 2, savedUtc = 1, balance = 1000, catches = Array.Empty<SavedCatch>(),
+                net = saves.Net.Snapshot()
+            };
+            string source = Path.Combine(folder, "sea-fishing-v2.json");
+            string json = UnityEngine.JsonUtility.ToJson(old, true);
+            File.WriteAllText(source, json);
+            Require(saves.Load() == null && ledger.Balance == 1000);
+            Require(!saves.Claim(first.id) && !saves.Claim(second.id));
+            book.RecordCast(2);
+            book.RecordCast(1);
+            Require(book.State(best).progress == 2);
+            book.RecordCast(3);
+            Require(book.Ready(first) && book.Ready(best) && book.State(second).progress == 0);
+            for (int i = 0; i < side.target - 1; i++)
+                book.RecordFish(fish);
+            book.RecordSale(150);
+            Require(saves.Claim(first.id) && ledger.Balance == 1000 + first.reward);
+            Require(!saves.Claim(first.id) && book.State(sale).progress == 150);
+            Require(saves.Load() == null && !saves.Claim(first.id) && ledger.Balance == 1000 + first.reward);
+            Require(File.ReadAllText(source) == json);
+            Require(saves.Net.Buy(HarborUpgrade.Cabin) && book.Ready(best));
+            book.RecordSale(150);
+            Require(book.Ready(sale) && book.State(second).progress == 0);
+            book.RecordCast(2);
+            Require(book.State(second).progress == 2 && !book.Ready(side));
+            Require(saves.Net.Tick(30, (a, b) => a) && book.Ready(side));
+            var later = Array.Find(book.Rules, q => q.speciesId == fish.id && q.id != side.id);
+            int before = book.State(later).progress;
+            Require(saves.Net.Collect() == 1 && book.State(later).progress == before);
+            Require(saves.Claim(side.id) && saves.Load() == null && !saves.Claim(side.id));
+            Require(book.State(second).progress == 2 && book.Ready(best));
+
+            // Simulate a failed write without touching the live profile.
+            string temp = Path.Combine(folder, "sea-fishing-v3.json.tmp");
+            Directory.CreateDirectory(temp);
+            int balance = ledger.Balance;
+            Require(!saves.Claim(best.id) && ledger.Balance == balance && book.Ready(best));
+            Directory.Delete(temp);
+            Require(saves.Claim(best.id) && ledger.Balance == balance + best.reward);
+
+            old.balance = 100000;
+            old.net = new NetData { cabin = rules.cabins.Length, fish = Array.Empty<string>() };
+            saves.Restore(old);
+            for (int i = 0; i < 10; i++)
+                book.RecordCast(15);
+            book.RecordSale(30000);
+            foreach (var species in rules.species)
+                for (int i = 0; i < 50; i++)
+                    book.RecordFish(species);
+            int expected = old.balance;
+            foreach (var quest in book.Rules)
+            {
+                Require(saves.Claim(quest.id));
+                expected += quest.reward;
+            }
+            Require(saves.Load() == null && ledger.Balance == expected);
+            foreach (var quest in book.Rules)
+                Require(book.State(quest).claimed && !saves.Claim(quest.id));
         }
 
         private static void Require(bool condition)

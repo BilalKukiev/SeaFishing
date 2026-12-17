@@ -41,6 +41,8 @@ namespace SeaFishing
             eligible = Array.FindAll(rules.species, f => f.netAllowed);
         }
 
+        internal event Action<FishSpecies> FishCaught;
+
         internal bool Tick(float seconds, Func<int, int, int> random)
         {
             if (!Open || Full || seconds <= 0)
@@ -49,7 +51,9 @@ namespace SeaFishing
             Elapsed += seconds;
             while (Elapsed >= Rules.netInterval && !Full)
             {
-                catchList.Add(SpeciesPicker.Choose(eligible, Depth, random));
+                var fish = SpeciesPicker.Choose(eligible, Depth, random);
+                catchList.Add(fish);
+                FishCaught?.Invoke(fish);
                 Elapsed -= Rules.netInterval;
             }
             if (Full)

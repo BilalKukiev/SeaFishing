@@ -6,6 +6,7 @@ namespace SeaFishing
     public sealed class FishingRules
     {
         public FishSpecies[] species;
+        public QuestRule[] quests;
         public int netInterval;
         public UpgradeTier[] netCapacity, netDepth;
         public CabinTier[] cabins;

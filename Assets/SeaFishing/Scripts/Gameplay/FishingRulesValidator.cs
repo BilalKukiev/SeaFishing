@@ -45,6 +45,7 @@ namespace SeaFishing
             if (rules.netInterval <= 0 || rules.netCapacity == null || rules.netDepth == null ||
                 rules.netCapacity.Length == 0 || rules.netDepth.Length == 0 || rules.cabins?.Length != 5)
                 throw new ArgumentException("Проверьте настройки сети и хижины.");
+            QuestBook.Validate(rules);
             foreach (var tiers in new[] { rules.netCapacity, rules.netDepth })
             {
                 if (tiers[0] == null || tiers[0].price != 0 || tiers[0].value <= 0)

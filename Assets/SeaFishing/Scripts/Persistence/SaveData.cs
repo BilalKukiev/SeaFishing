@@ -6,6 +6,7 @@ namespace SeaFishing
     internal sealed class SaveData
     {
         public NetData net;
+        public QuestState[] quests;
         public int version;
         public long savedUtc;
         public int balance;

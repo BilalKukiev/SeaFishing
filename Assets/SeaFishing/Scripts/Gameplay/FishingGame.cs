@@ -16,6 +16,7 @@ namespace SeaFishing
         private FishingSession session;
         private SaveService saves;
         [SerializeField] private HarborView harbor;
+        [SerializeField] private QuestView questView;
         private bool suspended;
         private readonly CatchLedger ledger = new();
         private readonly Dictionary<FishSpecies, Sprite> sprites = new();
@@ -65,6 +66,12 @@ namespace SeaFishing
                 view.Bind(species, sprite);
                 rows.Add(species, view);
             }
+            questView.Bind(saves.Quests, rules.species, quest =>
+            {
+                bool paid = saves.Claim(quest.id);
+                RefreshLedger();
+                ShowToast(paid ? $"+{quest.reward} монет за квест" : "Не удалось сохранить награду");
+            });
             harbor.Bind(saves.Net, ledger, sprites, message =>
             {
                 RefreshLedger();
@@ -149,6 +156,7 @@ namespace SeaFishing
             if (saves.Net.Tick(Time.deltaTime, UnityEngine.Random.Range))
             {
                 harbor.Refresh();
+                questView.Refresh();
                 if (!saves.Save())
                     ShowToast("Улов сети не сохранён");
             }
@@ -264,7 +272,11 @@ namespace SeaFishing
             pointerX = null;
             foreach (var fish in session.Shoal)
                 if (fish.Caught)
+                {
                     ledger.Store(fish.Species);
+                    saves.Quests.RecordFish(fish.Species);
+                }
+            saves.Quests.RecordCast(amount);
             RefreshLedger();
             if (amount > 0 && !saves.Save())
                 ShowToast("Улов не сохранён");
@@ -274,6 +286,7 @@ namespace SeaFishing
         private void Sell()
         {
             int proceeds = ledger.Sell();
+            saves.Quests.RecordSale(proceeds);
             RefreshLedger();
             ShowToast(saves.Save() ? $"+{proceeds} монет за улов" : "Продажа не сохранена");
         }
@@ -315,6 +328,7 @@ namespace SeaFishing
                 catchScroll.content.anchoredPosition = Vector2.zero;
             }
             harbor.Refresh();
+            questView.Refresh();
             balance.text = $"Баланс  {ledger.Balance}";
             RefreshUpgrades();
             total.text = $"{ledger.Quantity} шт.  ·  {grams / 1000.0:0.##} кг  ·  {value} монет";
