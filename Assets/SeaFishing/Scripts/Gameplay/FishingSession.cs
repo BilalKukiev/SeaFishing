@@ -15,6 +15,7 @@ namespace SeaFishing
         {
             public FishSpecies Species;
             public float X;
+            public float Left, Right;
             public float Depth;
             public float Speed;
             public bool Caught;
@@ -59,6 +60,10 @@ namespace SeaFishing
             Depth = 0;
             HookX = LaneWidth / 2;
             Shoal.Clear();
+            float step = (TargetDepth - rules.firstFishDepth) / rules.fishPerCast;
+            // На мелководье соседние по вертикали рыбы плавают в разных секторах.
+            int columns = Mathf.Clamp(Mathf.CeilToInt(42f / step), 1, 4);
+            int offset = UnityEngine.Random.Range(0, columns);
             for (int index = 0; index < rules.fishPerCast; index++)
             {
                 float fraction = (index + 1f) / rules.fishPerCast;
@@ -66,10 +71,16 @@ namespace SeaFishing
                 FishSpecies species = SpeciesPicker.Choose(rules.species, depth, UnityEngine.Random.Range);
                 if (species == null)
                     continue;
-                float margin = Mathf.Max(45f, species.width * .5f);
+                float margin = Mathf.Max(40f, species.width * .5f);
+                float width = LaneWidth / columns;
+                float start = (index + offset) % columns * width;
+                float left = start + margin;
+                float right = start + width - margin;
                 Shoal.Add(new Fish
                 {
-                    X = index % 4 == 0 ? LaneWidth / 2 : UnityEngine.Random.Range(margin, LaneWidth - margin),
+                    X = UnityEngine.Random.Range(left, right),
+                    Left = left,
+                    Right = right,
                     Depth = depth,
                     Species = species,
                     Speed = UnityEngine.Random.Range(40f, 100f) * (index % 2 == 0 ? 1 : -1)
@@ -93,10 +104,9 @@ namespace SeaFishing
             foreach (Fish fish in Shoal)
             {
                 fish.X += fish.Speed * dt;
-                float margin = Mathf.Max(40f, fish.Species.width * .5f);
-                if (fish.X <= margin || fish.X >= LaneWidth - margin)
+                if (fish.X <= fish.Left || fish.X >= fish.Right)
                 {
-                    fish.X = Mathf.Clamp(fish.X, margin, LaneWidth - margin);
+                    fish.X = Mathf.Clamp(fish.X, fish.Left, fish.Right);
                     fish.Speed = -fish.Speed;
                 }
             }

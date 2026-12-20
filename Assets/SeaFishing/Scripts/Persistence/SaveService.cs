@@ -54,7 +54,7 @@ namespace SeaFishing
                     if (file == path)
                         return null;
 
-                    // Preserve the rejected file and leave the valid backup intact.
+                    // Повреждённый файл сохраняется отдельно, чтобы не заменить исправную копию.
                     if (File.Exists(path))
                         File.Move(path, path + ".invalid-" + DateTime.UtcNow.Ticks);
                     return "Восстановлено предыдущее сохранение";

@@ -8,7 +8,7 @@ namespace SeaFishing
     public sealed class FishingGame : MonoBehaviour
     {
 
-        private readonly Dictionary<FishingSession.Fish, Image> fishImages = new();
+        private readonly List<Image> fishImages = new();
         [SerializeField] private List<Button> tabs = new();
         [SerializeField] private List<GameObject> pages = new();
         [SerializeField] private UpgradeOfferView[] upgradeOffers = System.Array.Empty<UpgradeOfferView>();
@@ -17,6 +17,7 @@ namespace SeaFishing
         private SaveService saves;
         [SerializeField] private HarborView harbor;
         [SerializeField] private QuestView questView;
+        [SerializeField] private FishingAudio sounds;
         private bool suspended;
         private readonly CatchLedger ledger = new();
         private readonly Dictionary<FishSpecies, Sprite> sprites = new();
@@ -66,15 +67,18 @@ namespace SeaFishing
                 view.Bind(species, sprite);
                 rows.Add(species, view);
             }
+            sounds.Bind(lane.root, settingsButton);
             questView.Bind(saves.Quests, rules.species, quest =>
             {
                 bool paid = saves.Claim(quest.id);
+                if (paid) sounds.Play(FishingCue.Coins);
                 RefreshLedger();
                 ShowToast(paid ? $"+{quest.reward} монет за квест" : "Не удалось сохранить награду");
             });
-            harbor.Bind(saves.Net, ledger, sprites, message =>
+            harbor.Bind(saves.Net, ledger, sprites, (message, cue) =>
             {
                 RefreshLedger();
+                if (cue.HasValue) sounds.Play(cue.Value);
                 ShowToast(saves.Save() ? message : "Изменения не сохранены");
             });
             for (int index = 0; index < tabs.Count; index++)
@@ -97,7 +101,6 @@ namespace SeaFishing
             menuButton.onClick.AddListener(() => SetMenuVisible(true));
             resumeButton.onClick.AddListener(() => SetMenuVisible(false));
             dismissMenuButton.onClick.AddListener(() => SetMenuVisible(false));
-            settingsButton.onClick.AddListener(() => ShowToast("Скоро"));
             var input = fishingInput.GetComponent<FishingPointer>();
             input.Pressed = data =>
             {
@@ -209,19 +212,22 @@ namespace SeaFishing
             session.Press();
             if (session.Phase == CastPhase.Sink)
             {
-                foreach (var image in fishImages.Values)
-                    Destroy(image.gameObject);
-                fishImages.Clear();
-                foreach (var fish in session.Shoal)
+                sounds.Play(FishingCue.Cast);
+                sounds.Play(FishingCue.Splash);
+                for (int i = 0; i < session.Shoal.Count; i++)
                 {
-                    var image = Instantiate(fishPrefab, water);
+                    if (i == fishImages.Count)
+                        fishImages.Add(Instantiate(fishPrefab, water));
+                    var fish = session.Shoal[i];
+                    var image = fishImages[i];
                     image.name = fish.Species.displayName;
                     image.sprite = sprites[fish.Species];
                     image.preserveAspect = true;
                     image.rectTransform.sizeDelta = new Vector2(fish.Species.width,
                         fish.Species.width * image.sprite.rect.height / image.sprite.rect.width);
-                    fishImages.Add(fish, image);
                 }
+                for (int i = session.Shoal.Count; i < fishImages.Count; i++)
+                    fishImages[i].gameObject.SetActive(false);
                 hook.SetAsLastSibling();
                 pointerX = null;
             }
@@ -253,14 +259,18 @@ namespace SeaFishing
             fishingLine.anchoredPosition = new Vector2(session.HookX, 0);
             fishingLine.sizeDelta = new Vector2(3, hookY);
             hook.anchoredPosition = new Vector2(session.HookX - 13, -hookY);
-            foreach (var entry in fishImages)
+            for (int i = 0; i < session.Shoal.Count; i++)
             {
-                var fish = entry.Key;
-                var image = entry.Value;
+                var fish = session.Shoal[i];
+                var image = fishImages[i];
+                float y = 148 + fish.Depth - viewOffset;
+                bool visible = !fish.Caught && y >= -fish.Species.width && y <= water.rect.height + fish.Species.width;
+                if (visible != image.gameObject.activeSelf)
+                    image.gameObject.SetActive(visible);
+                if (!visible)
+                    continue;
                 image.rectTransform.localScale = new Vector3(fish.Speed > 0 ? -1 : 1, 1, 1);
-                image.gameObject.SetActive(!fish.Caught);
-                image.rectTransform.anchoredPosition = new Vector2(fish.X,
-                    -(148 + fish.Depth - viewOffset));
+                image.rectTransform.anchoredPosition = new Vector2(fish.X, -y);
             }
             caught.text = $"Поймано за заброс: {session.Caught}/{session.Capacity}";
             status.text = session.Phase == CastPhase.Sink ? "Крючок погружается" : "Веди крючок влево и вправо";
@@ -276,6 +286,7 @@ namespace SeaFishing
                     ledger.Store(fish.Species);
                     saves.Quests.RecordFish(fish.Species);
                 }
+            if (amount > 0) sounds.Play(FishingCue.Landing);
             saves.Quests.RecordCast(amount);
             RefreshLedger();
             if (amount > 0 && !saves.Save())
@@ -286,6 +297,7 @@ namespace SeaFishing
         private void Sell()
         {
             int proceeds = ledger.Sell();
+            if (proceeds > 0) sounds.Play(FishingCue.Coins);
             saves.Quests.RecordSale(proceeds);
             RefreshLedger();
             ShowToast(saves.Save() ? $"+{proceeds} монет за улов" : "Продажа не сохранена");
@@ -297,6 +309,7 @@ namespace SeaFishing
                 return;
 
             RefreshLedger();
+            sounds.Play(FishingCue.Purchase);
             ShowToast(saves.Save() ? "Улучшение куплено" : "Покупка не сохранена");
         }
 

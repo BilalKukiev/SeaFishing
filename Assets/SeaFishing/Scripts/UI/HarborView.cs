@@ -24,7 +24,7 @@ namespace SeaFishing
         internal bool Visible => background.gameObject.activeSelf;
 
         internal void Bind(NetSession session, CatchLedger inventory, Dictionary<FishSpecies, Sprite> icons,
-            Action<string> commit)
+            Action<string, FishingCue?> commit)
         {
             net = session;
             ledger = inventory;
@@ -34,29 +34,29 @@ namespace SeaFishing
                 if (cabin)
                 {
                     if (net.Buy(HarborUpgrade.Cabin))
-                        commit($"Хижина улучшена до уровня {net.Cabin}");
+                        commit($"Хижина улучшена до уровня {net.Cabin}", FishingCue.Purchase);
                 }
                 else
                 {
                     int count = net.Collect();
                     if (count > 0)
-                        commit($"В садок перенесено: {count}");
+                        commit($"В садок перенесено: {count}", FishingCue.Net);
                 }
             });
             capacity.onClick.AddListener(() =>
             {
                 if (net.Buy(HarborUpgrade.Capacity))
-                    commit("Вместимость увеличена");
+                    commit("Вместимость увеличена", FishingCue.Purchase);
             });
             depth.onClick.AddListener(() =>
             {
                 if (net.Buy(HarborUpgrade.Depth))
-                    commit("Новая глубина открыта");
+                    commit("Новая глубина открыта", FishingCue.Purchase);
             });
             cycle.onClick.AddListener(() =>
             {
                 net.CycleDepth();
-                commit($"Глубина сети: {net.Depth}");
+                commit($"Глубина сети: {net.Depth}", null);
             });
             back.onClick.AddListener(Close);
             switchView.onClick.AddListener(() => Open(!cabin));

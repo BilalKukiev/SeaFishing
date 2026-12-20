@@ -44,8 +44,14 @@ namespace SeaFishing
             foreach (UpgradeKind kind in Enum.GetValues(typeof(UpgradeKind)))
             {
                 Require(!upgrades.TryPurchase(kind, CastPhase.Rise, ledger));
+                Require(upgrades.MaxLevel(kind) == 20);
                 for (int i = 0; i < upgrades.MaxLevel(kind); i++)
+                {
+                    int price = upgrades.Next(kind).price;
+                    Require(upgrades.Status(kind, CastPhase.Ready, price - 1) == UpgradeStatus.InsufficientFunds);
+                    Require(upgrades.Status(kind, CastPhase.Ready, price) == UpgradeStatus.Available);
                     Require(upgrades.TryPurchase(kind, CastPhase.Ready, ledger));
+                }
                 Require(!upgrades.TryPurchase(kind, CastPhase.Ready, ledger));
             }
             Require(ledger.Balance == 0);
@@ -88,7 +94,7 @@ namespace SeaFishing
             string oldPath = Path.Combine(migration, "sea-fishing-v1.json");
             var old = new SaveData
             {
-                version = 1, savedUtc = 1, balance = 150000, capacity = 1, control = 2,
+                version = 1, savedUtc = 1, balance = 1000000, capacity = 1, control = 2,
                 catches = new[] { new SavedCatch { id = rules.species[0].id, count = 3 } }
             };
             string original = UnityEngine.JsonUtility.ToJson(old, true);
@@ -103,15 +109,25 @@ namespace SeaFishing
                 Require(levels.TryPurchase(UpgradeKind.LineLength, CastPhase.Ready, restored));
             for (int i = 2; i < rules.cabins.Length; i++)
                 Require(net.Buy(HarborUpgrade.Cabin));
-            for (int i = 1; i < rules.netCapacity.Length; i++)
-                Require(net.Buy(HarborUpgrade.Capacity));
-            for (int i = 1; i < rules.netDepth.Length; i++)
-                Require(net.Buy(HarborUpgrade.Depth));
+            foreach (var kind in new[] { HarborUpgrade.Capacity, HarborUpgrade.Depth })
+            {
+                var tiers = kind == HarborUpgrade.Capacity ? rules.netCapacity : rules.netDepth;
+                Require(tiers.Length == 21);
+                var empty = new System.Collections.Generic.Dictionary<FishSpecies, int>();
+                for (int i = 1; i < tiers.Length; i++)
+                {
+                    int price = tiers[i].price;
+                    restored.Restore(price - 1, empty);
+                    Require(!net.Buy(kind) && restored.Balance == price - 1);
+                    restored.Restore(price, empty);
+                    Require(net.Buy(kind) && restored.Balance == 0);
+                }
+            }
             foreach (HarborUpgrade kind in Enum.GetValues(typeof(HarborUpgrade)))
                 Require(!net.Buy(kind));
             Require(net.Tick(999, (a, b) => b - 1) && net.Full && net.Elapsed == 0);
             Require(migrated.Save() && File.ReadAllText(oldPath) == original);
-            Require(migrated.Load() == null && net.Cabin == 5 && net.Catch.Count == 18 && net.Depth == 3700);
+            Require(migrated.Load() == null && net.Cabin == 5 && net.Catch.Count == 31 && net.Depth == 5800);
             foreach (var fish in net.Catch)
                 Require(fish.netAllowed && fish.minDepth <= net.Depth && fish.maxDepth >= net.Depth);
             CheckQuests(directory, rules);
@@ -164,7 +180,7 @@ namespace SeaFishing
             Require(saves.Claim(side.id) && saves.Load() == null && !saves.Claim(side.id));
             Require(book.State(second).progress == 2 && book.Ready(best));
 
-            // Simulate a failed write without touching the live profile.
+            // Каталог вместо временного файла имитирует отказ записи в тестовом профиле.
             string temp = Path.Combine(folder, "sea-fishing-v3.json.tmp");
             Directory.CreateDirectory(temp);
             int balance = ledger.Balance;
