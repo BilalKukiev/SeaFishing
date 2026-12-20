@@ -91,18 +91,18 @@ namespace SeaFishing
                 var tiers = volume ? Rules.netCapacity : Rules.netDepth;
                 string name = volume ? "Места" : "Глубина";
                 if (level + 1 == tiers.Length)
-                    return $"{name}  {tiers[level].value} · максимум {level}/{tiers.Length - 1}";
+                    return $"{name}  {tiers[level].value}   максимум {level}/{tiers.Length - 1}";
                 var next = tiers[level + 1];
                 var limit = Rules.cabins[Cabin - 1];
-                label = $"{name}  {tiers[level].value} → {next.value}  ·  ур. {level}/{tiers.Length - 1}";
+                label = $"{name}  {tiers[level].value} → {next.value}   уровень {level}/{tiers.Length - 1}";
                 price = next.price;
                 if (!Open || level >= (volume ? limit.capacityLevel : limit.depthLevel))
-                    return $"{label}\n{price} монет · нужна хижина ур. {Cabin + 1}";
+                    return $"{label}\n{price} монет, нужна хижина ур. {Cabin + 1}";
                 if (!volume && next.value > tackle.Value(UpgradeKind.LineLength))
-                    return $"{label}\n{price} монет · нужна леска от {next.value}";
+                    return $"{label}\n{price} монет, нужна леска от {next.value}";
             }
             available = ledger.Balance >= price;
-            return label + (available ? $"  ·  {price} монет" : $"\nНе хватает {price - ledger.Balance} из {price} монет");
+            return label + (available ? $"\n{price} монет" : $"\nНе хватает {price - ledger.Balance} из {price} монет");
         }
 
         internal bool Buy(HarborUpgrade kind)

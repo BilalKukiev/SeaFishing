@@ -58,7 +58,7 @@ namespace SeaFishing
                 case "rod": return "Рыб на удочку за все забросы";
                 case "cast": return "Рекорд за один заброс";
                 case "sale": return "Выручка от продажи улова";
-                default: return Array.Find(species, fish => fish.id == q.speciesId).displayName + " · поймай " + q.target + " шт.";
+                default: return Array.Find(species, fish => fish.id == q.speciesId).displayName + "   поймай " + q.target + " шт.";
             }
         }
 
@@ -79,7 +79,7 @@ namespace SeaFishing
 
             int pages = side ? (visible.Count + rows.Length - 1) / rows.Length : book.Cabin;
             tab.text = ready == 0 ? "Квесты" : $"Квесты ({ready})";
-            heading.text = side ? "Побочные задания  ·  удочка и сеть" : $"Задания хижины  ·  уровень {page + 1}";
+            heading.text = side ? "Побочные задания (удочка и сеть)" : $"Задания хижины, уровень {page + 1}";
             cabinButton.interactable = side;
             sideButton.interactable = !side;
             previous.interactable = page > 0;

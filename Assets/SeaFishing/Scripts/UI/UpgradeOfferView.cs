@@ -28,7 +28,7 @@ namespace SeaFishing
             if (next != null)
                 value += $" → {next.value}";
 
-            details.text = $"{title}\nУровень {upgrades.Level(kind)}/{upgrades.MaxLevel(kind)} · {value}";
+            details.text = $"{title}\nУровень {upgrades.Level(kind)}/{upgrades.MaxLevel(kind)}    {value}";
             buyButton.interactable = status == UpgradeStatus.Available;
             buyLabel.text = status switch
             {
@@ -36,7 +36,7 @@ namespace SeaFishing
                 UpgradeStatus.HabitatRequired => "Нужны новые виды",
                 UpgradeStatus.CastInProgress => "После заброса",
                 UpgradeStatus.InsufficientFunds => $"{next.price} монет\nНе хватает монет",
-                _ => $"Купить · {next.price} монет"
+                _ => $"Купить за {next.price} монет"
             };
         }
     }
