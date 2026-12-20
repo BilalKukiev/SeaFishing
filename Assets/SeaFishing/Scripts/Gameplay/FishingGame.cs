@@ -17,6 +17,7 @@ namespace SeaFishing
         private SaveService saves;
         [SerializeField] private HarborView harbor;
         [SerializeField] private QuestView questView;
+        [SerializeField] private FishingAudio sounds;
         private bool suspended;
         private readonly CatchLedger ledger = new();
         private readonly Dictionary<FishSpecies, Sprite> sprites = new();
@@ -66,15 +67,18 @@ namespace SeaFishing
                 view.Bind(species, sprite);
                 rows.Add(species, view);
             }
+            sounds.Bind(lane.root, settingsButton);
             questView.Bind(saves.Quests, rules.species, quest =>
             {
                 bool paid = saves.Claim(quest.id);
+                if (paid) sounds.Play(FishingCue.Coins);
                 RefreshLedger();
                 ShowToast(paid ? $"+{quest.reward} монет за квест" : "Не удалось сохранить награду");
             });
-            harbor.Bind(saves.Net, ledger, sprites, message =>
+            harbor.Bind(saves.Net, ledger, sprites, (message, cue) =>
             {
                 RefreshLedger();
+                if (cue.HasValue) sounds.Play(cue.Value);
                 ShowToast(saves.Save() ? message : "Изменения не сохранены");
             });
             for (int index = 0; index < tabs.Count; index++)
@@ -97,7 +101,6 @@ namespace SeaFishing
             menuButton.onClick.AddListener(() => SetMenuVisible(true));
             resumeButton.onClick.AddListener(() => SetMenuVisible(false));
             dismissMenuButton.onClick.AddListener(() => SetMenuVisible(false));
-            settingsButton.onClick.AddListener(() => ShowToast("Скоро"));
             var input = fishingInput.GetComponent<FishingPointer>();
             input.Pressed = data =>
             {
@@ -209,6 +212,8 @@ namespace SeaFishing
             session.Press();
             if (session.Phase == CastPhase.Sink)
             {
+                sounds.Play(FishingCue.Cast);
+                sounds.Play(FishingCue.Splash);
                 for (int i = 0; i < session.Shoal.Count; i++)
                 {
                     if (i == fishImages.Count)
@@ -281,6 +286,7 @@ namespace SeaFishing
                     ledger.Store(fish.Species);
                     saves.Quests.RecordFish(fish.Species);
                 }
+            if (amount > 0) sounds.Play(FishingCue.Landing);
             saves.Quests.RecordCast(amount);
             RefreshLedger();
             if (amount > 0 && !saves.Save())
@@ -291,6 +297,7 @@ namespace SeaFishing
         private void Sell()
         {
             int proceeds = ledger.Sell();
+            if (proceeds > 0) sounds.Play(FishingCue.Coins);
             saves.Quests.RecordSale(proceeds);
             RefreshLedger();
             ShowToast(saves.Save() ? $"+{proceeds} монет за улов" : "Продажа не сохранена");
@@ -302,6 +309,7 @@ namespace SeaFishing
                 return;
 
             RefreshLedger();
+            sounds.Play(FishingCue.Purchase);
             ShowToast(saves.Save() ? "Улучшение куплено" : "Покупка не сохранена");
         }
 
