@@ -10,6 +10,7 @@ namespace SeaFishing
         [SerializeField, Range(0, 1)] private float volume = .65f;
         [SerializeField] private bool muted;
         [SerializeField] private AudioClip cast, splash, landing, tap, purchase, coins, net;
+        [SerializeField] private Image[] volumeBars;
         private const string Preference = "SeaFishing.SoundPercent";
         private readonly System.Random variation = new System.Random();
         private AudioSource[] voices;
@@ -47,7 +48,12 @@ namespace SeaFishing
 
         private void Apply()
         {
-            label.text = percent == 0 || muted ? "Звук\nвыкл." : $"Звук\n{percent}%";
+            int level = muted ? 0 : percent;
+            label.text = level == 0 ? "Без звука" : $"Звук {level}%";
+            for (int i = 0; i < volumeBars.Length; i++)
+                volumeBars[i].color = level > i * 25
+                    ? new Color32(255, 197, 87, 255)
+                    : new Color32(157, 187, 193, 140);
             foreach (var voice in voices)
                 voice.volume = muted ? 0 : volume * percent / 100f;
         }

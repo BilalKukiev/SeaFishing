@@ -344,7 +344,7 @@ namespace SeaFishing
             questView.Refresh();
             balance.text = $"Баланс  {ledger.Balance}";
             RefreshUpgrades();
-            total.text = $"{ledger.Quantity} шт.  ·  {grams / 1000.0:0.##} кг  ·  {value} монет";
+            total.text = $"{ledger.Quantity} шт.    {grams / 1000.0:0.##} кг    {value} монет";
             empty.gameObject.SetActive(value == 0);
             sellButton.interactable = value > 0;
             catchIndicator.SetActive(value > 0);

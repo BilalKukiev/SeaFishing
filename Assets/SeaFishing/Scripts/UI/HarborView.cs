@@ -117,7 +117,7 @@ namespace SeaFishing
 
             if (cabin)
             {
-                heading.text = $"Хижина рыбака  ·  {net.Cabin}/{cabins.Length}";
+                heading.text = $"Хижина рыбака    {net.Cabin}/{cabins.Length}";
                 caption.text = net.Open ? "Сеть работает и во время ручной ловли" : "Для ловли сетью улучши хижину до уровня 2";
                 Offer(primary, HarborUpgrade.Cabin);
                 if (net.Cabin < cabins.Length)
@@ -125,20 +125,20 @@ namespace SeaFishing
                     preview.sprite = cabins[net.Cabin];
                     var next = net.Rules.cabins[net.Cabin];
                     stats.text = $"Уровень {net.Cabin + 1} откроет " + (net.Open ? "улучшения" : "сеть") +
-                        $"\nЛимит мест до {net.Rules.netCapacity[next.capacityLevel].value}" +
-                        $"  ·  глубины до {net.Rules.netDepth[next.depthLevel].value}";
+                        $"\nВместимость до {net.Rules.netCapacity[next.capacityLevel].value}" +
+                        $", глубина до {net.Rules.netDepth[next.depthLevel].value}";
                 }
                 else
                     stats.text = "Открыты все уровни сети";
                 return;
             }
 
-            heading.text = $"Ловля сетью  ·  {net.Catch.Count}/{net.Capacity}";
-            caption.text = $"Глубина {net.Depth}   ·   Улов на {net.Value} монет";
+            heading.text = $"Ловля сетью    {net.Catch.Count}/{net.Capacity}";
+            caption.text = $"Глубина {net.Depth}      Улов на {net.Value} монет";
             stats.text = $"Одна рыба за {net.Rules.netInterval} с\nПосле сбора продай улов в садке";
             Offer(capacity, HarborUpgrade.Capacity);
             Offer(depth, HarborUpgrade.Depth);
-            Label(cycle, $"Сменить глубину  ·  {net.Depth}", net.DepthLevel > 0);
+            Label(cycle, $"Сменить глубину    {net.Depth}", net.DepthLevel > 0);
             Label(primary, "Собрать в садок", net.Catch.Count > 0);
             lastSecond = -1;
             RefreshTimer();
