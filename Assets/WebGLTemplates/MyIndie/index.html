@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sea Fishing</title>
+<style>
+body{margin:0;background:#091e30;color:#ffeac0;font:18px system-ui;display:grid;place-items:center;height:100vh;height:100dvh}
+canvas{width:min(100vw,177.77778vh);width:min(100vw,177.77778dvh);height:min(56.25vw,100vh);height:min(56.25vw,100dvh);display:block;touch-action:none;outline:none}
+#status{position:absolute;text-align:center;max-width:90vw}
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="720" tabindex="0" aria-label="Sea Fishing"></canvas>
+<div id="status" role="status">Загрузка Sea Fishing…</div>
+<script>
+const canvas = document.getElementById('game');
+const label = document.getElementById('status');
+function fail(error) {
+  console.error(error);
+  label.hidden = false;
+  label.textContent = 'Не удалось запустить игру. Обновите страницу или проверьте поддержку WebGL 2.';
+}
+const loader = document.createElement('script');
+loader.src = 'Build/{{{ LOADER_FILENAME }}}';
+loader.onerror = fail;
+loader.onload = async () => {
+  try {
+    await createUnityInstance(canvas, {
+      dataUrl: 'Build/{{{ DATA_FILENAME }}}',
+      frameworkUrl: 'Build/{{{ FRAMEWORK_FILENAME }}}',
+      codeUrl: 'Build/{{{ CODE_FILENAME }}}',
+#if MEMORY_FILENAME
+      memoryUrl: 'Build/{{{ MEMORY_FILENAME }}}',
+#endif
+      streamingAssetsUrl: 'StreamingAssets',
+      companyName: 'Sea Fishing',
+      productName: 'Sea Fishing',
+      productVersion: '{{{ PRODUCT_VERSION }}}',
+      autoSyncPersistentDataPath: true,
+      devicePixelRatio: 1
+    }, p => label.textContent = 'Загрузка ' + Math.round(100*p) + '%');
+    label.hidden = true;
+    canvas.focus();
+  } catch (error) { fail(error); }
+};
+document.body.appendChild(loader);
+</script>
+</body>
+</html>
