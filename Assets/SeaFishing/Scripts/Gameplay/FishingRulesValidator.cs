@@ -23,8 +23,10 @@ namespace SeaFishing
                 if (fish == null || string.IsNullOrWhiteSpace(fish.id) || !ids.Add(fish.id))
                     throw new ArgumentException($"Пустой или повторяющийся id вида «{fish?.id}».");
                 if (string.IsNullOrWhiteSpace(fish.displayName) || fish.price <= 0 || fish.massGrams <= 0 ||
-                    fish.width <= 0 || fish.spawnWeight <= 0 ||
-                    !(fish.minDepth >= 0 && fish.minDepth < fish.maxDepth && fish.maxDepth < float.PositiveInfinity))
+                    fish.width <= 0 || fish.width >= 137 || fish.spawnWeight <= 0 ||
+                    !(fish.minDepth >= 0 && fish.minDepth < fish.maxDepth &&
+                      fish.minDepth <= fish.preferredMin && fish.preferredMin <= fish.preferredMax &&
+                      fish.preferredMax <= fish.maxDepth && fish.maxDepth < float.PositiveInfinity))
                     throw new ArgumentException($"Проверьте характеристики вида {fish.id}.");
                 if (fish.rarity != "common" && fish.rarity != "uncommon" &&
                     fish.rarity != "rare" && fish.rarity != "epic")
@@ -32,7 +34,7 @@ namespace SeaFishing
                 if (string.IsNullOrWhiteSpace(fish.spritePath) || !paths.Add(fish.spritePath) ||
                     !spriteExists(fish.spritePath))
                     throw new ArgumentException($"Отсутствует или повторяется спрайт {fish.id}: {fish.spritePath}");
-                total += fish.spawnWeight;
+                total += (long)fish.spawnWeight * 100;
             }
             if (total > int.MaxValue)
                 throw new ArgumentException("Сумма весов появления слишком велика.");
@@ -53,8 +55,12 @@ namespace SeaFishing
                 CheckTiers(new List<UpgradeTier>(tiers).GetRange(1, tiers.Length - 1).ToArray(),
                     tiers[0].value, "net");
             }
-            if (rules.netCapacity[rules.netCapacity.Length - 1].value > 18 ||
-                rules.netDepth[0].value > rules.maximumDepth)
+            if (rules.netCapacity[rules.netCapacity.Length - 1].value > 31 ||
+                rules.netDepth[0].value > rules.maximumDepth ||
+                rules.upgrades.lineLength.Length == 0 ||
+                rules.netDepth[rules.netDepth.Length - 1].value > rules.upgrades.lineLength[rules.upgrades.lineLength.Length - 1].value ||
+                rules.cabins[4] == null || rules.cabins[4].capacityLevel != rules.netCapacity.Length - 1 ||
+                rules.cabins[4].depthLevel != rules.netDepth.Length - 1)
                 throw new ArgumentException("Проверьте пределы сети.");
             foreach (var tier in rules.netDepth)
                 if (!Array.Exists(rules.species, f => f.netAllowed && f.minDepth <= tier.value && tier.value <= f.maxDepth))

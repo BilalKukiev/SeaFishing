@@ -40,6 +40,7 @@ namespace SeaFishing
         public int width;
         public bool netAllowed;
         public float minDepth;
+        public float preferredMin, preferredMax;
         public float maxDepth;
         public string spritePath;
     }
