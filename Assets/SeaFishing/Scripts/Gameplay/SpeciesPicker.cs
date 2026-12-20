@@ -26,7 +26,7 @@ namespace SeaFishing
             throw new ArgumentOutOfRangeException(nameof(range));
         }
 
-        // Extend the connected interval even when the catalog is out of depth order.
+        // Повторный проход учитывает ареалы, перечисленные в произвольном порядке.
         public static bool Covers(FishSpecies[] species, float start, float end)
         {
             float covered = start;

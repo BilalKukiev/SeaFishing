@@ -4,7 +4,7 @@
 
 ## Запуск на Windows
 
-1. Клонируйте репозиторий GitHub или обновите существующую рабочую копию. Папка проекта владельца — `C:\Projects\SeaFishing\SeaFishing`.
+1. Клонируйте репозиторий GitHub или обновите существующую рабочую копию.
 2. Установите **Unity 6000.6.4f1** через Unity Hub. Добавьте в Hub папку, содержащую `Assets`, `Packages` и `ProjectSettings`.
 3. Дождитесь импорта ресурсов и разрешения пакетов. Проверьте Console и откройте `Assets/SeaFishing/Scenes/SeaFishingCanvas.unity` в окне Project.
 4. Нажмите Play. «Забросить» включает шкалу силы, нажатие по зоне ловли фиксирует силу, движение указателем управляет крючком при подъёме. Во вкладке «Улов» доступна продажа. После заброса откройте «Улучшения», чтобы потратить заработанные монеты.
@@ -30,10 +30,10 @@
 - [Состояние проекта и планы](Docs/Roadmap.md)
 - [Проверки](Docs/Testing.md)
 - [Руководство разработчика](Docs/DeveloperGuide.md)
-- [Инструкции для Codex](AGENTS.md)
+- [Соглашения по разработке](AGENTS.md)
 - [История структурных изменений](CHANGES_RU.md)
 
-[План развития и порядок проверки](Docs/Roadmap.md) · [Таблицы баланса](Docs/BalancePlan.md) · [Git на Windows](Docs/GitWindows.md)
+[Таблицы баланса](Docs/BalancePlan.md) · [Git на Windows](Docs/GitWindows.md)
 
 Проверка настроек рыб в Unity доступна через **Sea Fishing → Validate Fishing Rules**. См. [порядок проверки](Docs/Testing.md) и [обновление через PowerShell](Docs/GitWindows.md).
 

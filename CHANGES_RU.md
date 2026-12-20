@@ -1,18 +1,14 @@
-# Sea Fishing — изменения
+# История изменений Sea Fishing
 
-Unity 6000.6.4f1. Основная сцена: Assets/SeaFishing/Scenes/SeaFishingCanvas.unity. В Unity Hub откройте папку с Assets, Packages и ProjectSettings.
+## Игровые системы
 
-## Архитектура
+- Реализованы восемь видов рыб, продажа, улучшения и локальное сохранение профиля.
+- Добавлены сеть, развитие хижины, задания и разовые награды.
+- [Архитектура](Docs/Architecture.md) и [сценарии проверки](Docs/Testing.md).
 
-FishingSession отвечает за фазы заброса, глубину, движение и поимку. FishingGame связывает результат захода с экраном и балансом. CatchLedger считает количество по видам и стоимость продажи. CatchRowView показывает одну строку улова. Используется сохранённая сцена Canvas и один префаб плавающей рыбы для всех видов. Чтобы добавить вид, положите его спрайт в Resources и добавьте запись в массив species файла FishingRules.json. Глубина измеряется в игровых единицах от поверхности.
+## Начальная реорганизация проекта
 
-## Проверка
-
-Проверены синтаксис C#, уникальность и сохранение GUID, внутренние ссылки основной сцены, путь и GUID первой сцены, конфигурация видов и наличие PNG. Unity Editor в среде отсутствует, компиляция сборок Unity, визуальная проверка и Play Mode требуют локального запуска.
-
-Контрольный проход: слабый заброс — только сардина; средний или сильный заброс — скумбрия в нижней части зоны. На подъёме подведите крючок к рыбе. Две сардины и одна скумбрия должны дать 145 монет. После продажи садок пуст, кнопка недоступна. Откройте меню во время заброса, закройте его и проверьте продолжение с прежней позиции.
-
-## Перемещения (вместе с исходным .meta)
+### Перемещения (вместе с исходным .meta)
 
 - Assets/SeaFishing/SeaFishingCanvas.unity → Assets/SeaFishing/Scenes/SeaFishingCanvas.unity
 - Assets/SeaFishing/SeaFishing.unity → Assets/SeaFishing/Scenes/SeaFishing.unity
@@ -29,7 +25,7 @@ FishingSession отвечает за фазы заброса, глубину, д
 - Assets/SeaFishing/Resources/Sprites/ButtonFace.png → Assets/SeaFishing/Resources/Sprites/UI/ButtonFace.png
 - Assets/SeaFishing/Resources/Sprites/PanelFill.png → Assets/SeaFishing/Resources/Sprites/UI/PanelFill.png
 
-## Новые файлы и папки (с .meta)
+### Новые файлы и папки (с .meta)
 
 - Assets/SeaFishing/Prefabs
 - Assets/SeaFishing/Prefabs/SwimmingFish.prefab
@@ -47,7 +43,7 @@ FishingSession отвечает за фазы заброса, глубину, д
 - Assets/SeaFishing/Scripts/UI
 - Assets/SeaFishing/Scripts/UI/CatchRowView.cs
 
-## Изменённое содержимое
+### Изменённое содержимое
 
 - Assets/SeaFishing/Scenes/SeaFishingCanvas.unity
 - Assets/SeaFishing/Resources/Data/FishingRules.json

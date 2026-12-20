@@ -1,9 +1,10 @@
-# Работа с каждой веткой в Windows
+# Git и PowerShell в Windows
 
-Закройте Unity. Через Пуск откройте PowerShell. Выполните по очереди.
+## Проверка рабочей копии
+
+В корне проекта должны находиться Assets, Packages и ProjectSettings. Перед переключением веток рекомендуется закрыть Unity. В адресной строке Проводника в корне проекта можно ввести `powershell`.
 
 ```powershell
-Set-Location 'C:\Projects\SeaFishing\SeaFishing'
 git status -sb
 git remote -v
 git ls-remote origin HEAD
@@ -11,26 +12,34 @@ git fetch origin --prune
 git branch -avv
 ```
 
-Первая команда открывает папку, затем видны ветка и правки, адрес origin, доступность сервера, свежие ссылки и отслеживаемые ветки. Ожидается BilalKukiev/SeaFishing. При ошибке проверьте адрес и доступ в браузере, при наличии GitHub CLI выполните `gh auth status`. Не публикуйте токены.
+Команды показывают локальные изменения, адрес сервера, доступность репозитория и состояние веток. При ошибках доступа проверяются адрес origin и авторизация GitHub.
 
-При наличии правок запишите имя ветки и сохраните работу до переключения.
+## Сохранение локальных изменений
+
+Для временного хранения незавершённых правок, включая новые неигнорируемые файлы, используются следующие команды.
 
 ```powershell
-git stash push -u -m "Перед обновлением SeaFishing"
+git branch --show-current
+git stash push -u -m "Локальные изменения перед обновлением"
 git stash list
 git status -sb
 ```
 
-Ключ -u включает новые неигнорируемые файлы. Продолжайте с чистым деревом. Для просмотра PR с квестами до слияния выполните после fetch следующие команды. Для следующих этапов подставляйте ветку соответствующего PR.
+Для восстановления следует вернуться в исходную ветку, сверить номер записи и выполнить `git stash apply 'stash@{0}'`. Копия останется в списке до явного удаления.
+
+## Проверка Pull Request
+
+В переменную подставляется имя ветки из GitHub. Переключение выполняется с чистым рабочим деревом.
 
 ```powershell
-git switch feature/quests
-git pull --ff-only origin feature/quests
-git diff --stat c1b70fc...HEAD
-git diff --check c1b70fc...HEAD
+$Branch = Read-Host 'Ветка Pull Request'
+git switch $Branch
+git pull --ff-only origin $Branch
+git diff --stat origin/main...HEAD
+git diff --check origin/main...HEAD
 ```
 
-В GitHub → Pull requests откройте PR с базой main. Проверьте Files changed, результаты проверок и отсутствие лишних файлов. Ветка включает PR №5. Если он ещё открыт, сначала проверьте и объедините его обычным merge. Проверьте Canvas, перенос профиля и получение наград. Для игровых этапов сначала выполните [Testing](Testing.md). После согласования выберите Merge pull request → Confirm merge. Слияние документации само по себе не разрешает реализацию спорных механик.
+Перед слиянием проверяются Files changed, отсутствие временных файлов, наличие .meta и [результаты тестирования](Testing.md). После Merge pull request и Confirm merge локальная основная ветка обновляется без дополнительного коммита слияния.
 
 ```powershell
 git switch main
@@ -38,23 +47,10 @@ git pull --ff-only origin main
 git log -1 --oneline
 ```
 
-Так изменения попадут на компьютер без создания случайного merge-коммита. При расхождении остановитесь и изучите `git log --oneline --left-right HEAD...origin/main`. Для возврата своих правок переключитесь на исходную ветку и только если создавали stash, проверьте его номер и выполните `git stash apply 'stash@{0}'`. Копия останется в списке. При конфликтах сначала разрешите их и проверьте diff.
+При расхождении истории команда `git log --oneline --left-right HEAD...origin/main` показывает локальные и удалённые коммиты.
 
-Для следующей самостоятельной работы от обновлённой main создайте ветку, добавьте только проверенные пути вместе с .meta и откройте PR через Compare & pull request. Пример для изменения документации:
+## Подготовка изменений и откат
 
-```powershell
-git switch -c docs/balance-review
-git add Docs/BalancePlan.md
-git diff --cached --check
-git diff --cached
-git commit -m "Уточнить баланс после тестов"
-git push -u origin docs/balance-review
-```
+Новая ветка создаётся командой `git switch -c feature/example`. После добавления выбранных путей через `git add` проверяются `git diff --cached` и `git diff --cached --check`. После коммита ветка публикуется через `git push -u origin HEAD` и проходит проверку в Pull Request.
 
-В Unity Hub откройте исходную папку в 6000.6.4f1, дождитесь импорта, проверьте Console, откройте Assets/SeaFishing/Scenes/SeaFishingCanvas.unity и нажмите Play. Запустите Validate Fishing Rules и Check Progress в меню Sea Fishing. Проверьте задания обоих типов, получение монет и повторный запуск. Для сравнения с исходной версией используйте отдельную папку из корня проекта:
-
-```powershell
-git worktree add --detach ..\SeaFishing-before-quests c1b70fc
-```
-
-Для отмены уже слитого PR на GitHub используйте Revert и проверьте новый PR перед слиянием. Локальные сохранения игры предварительно скопируйте отдельно.
+Для сравнения с предыдущей версией используется отдельная папка, например `git worktree add --detach ../SeaFishing-review HEAD~1`. Для отмены слитого изменения применяется Revert с проверкой нового Pull Request. Файлы профиля Unity хранятся вне репозитория и копируются отдельно.

@@ -164,7 +164,7 @@ namespace SeaFishing
             Require(saves.Claim(side.id) && saves.Load() == null && !saves.Claim(side.id));
             Require(book.State(second).progress == 2 && book.Ready(best));
 
-            // Simulate a failed write without touching the live profile.
+            // Каталог вместо временного файла имитирует отказ записи в тестовом профиле.
             string temp = Path.Combine(folder, "sea-fishing-v3.json.tmp");
             Directory.CreateDirectory(temp);
             int balance = ledger.Balance;
