@@ -5,6 +5,17 @@ namespace SeaFishing
     public sealed class CatchLedger
     {
         private readonly Dictionary<FishSpecies, int> quantities = new();
+        private readonly Dictionary<FishSpecies, int> lifetime = new();
+        internal event System.Action<FishSpecies, bool> Stored;
+        internal int Lifetime(FishSpecies fish) => lifetime.TryGetValue(fish, out var n) ? n : 0;
+
+        internal void RestoreCollection(Dictionary<FishSpecies, int> totals)
+        {
+            lifetime.Clear();
+            foreach (var pair in totals)
+                lifetime[pair.Key] = pair.Value;
+        }
+
         public int Quantity { get; private set; }
         public int Value { get; private set; }
         public int Balance { get; private set; }
@@ -15,6 +26,9 @@ namespace SeaFishing
             quantities[species] = Count(species) + 1;
             Quantity++;
             Value += species.price;
+            int previous = Lifetime(species);
+            lifetime[species] = previous == int.MaxValue ? previous : previous + 1;
+            Stored?.Invoke(species, previous == 0);
         }
 
         internal void Restore(int balance, Dictionary<FishSpecies, int> counts)

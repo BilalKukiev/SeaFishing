@@ -17,7 +17,7 @@ namespace SeaFishing
         [SerializeField] private Button primary, capacity, depth, cycle, switchView, back;
         private NetSession net;
         private CatchLedger ledger;
-        private CoinBalance walletView;
+        private Action<int> shortage;
         private Dictionary<FishSpecies, Sprite> sprites;
         private bool cabin;
         private int lastSecond = -1;
@@ -25,11 +25,13 @@ namespace SeaFishing
         internal bool Visible => background.gameObject.activeSelf;
 
         internal void Bind(NetSession session, CatchLedger inventory, Dictionary<FishSpecies, Sprite> icons,
-            Action<string, FishingCue?> commit)
+            Action<string, FishingCue?> commit, Action<int> notify)
         {
             net = session;
             ledger = inventory;
-            walletView = new CoinBalance(wallet, 58);
+            shortage = notify;
+            foreach (var button in new[] { primary, capacity, depth })
+                button.gameObject.AddComponent<OfferHint>();
             sprites = icons;
             foreach (var slot in slots)
             {
@@ -89,14 +91,23 @@ namespace SeaFishing
 
         private static void Label(Button button, string label, bool enabled)
         {
-            button.GetComponentInChildren<Text>(true).text = label;
+            CoinBalance.Set(button.GetComponentInChildren<Text>(true), label, false);
             button.interactable = enabled;
         }
 
         private void Offer(Button button, HarborUpgrade kind)
         {
-            string label = net.Offer(kind, out _, out bool enabled);
-            Label(button, label, enabled);
+            string details = net.Offer(kind, out int price, out bool enabled, out int missing);
+            string title = kind == HarborUpgrade.Capacity ? "Вместимость" :
+                kind == HarborUpgrade.Depth ? "Глубина" : "Улучшить хижину";
+            var hint = button.GetComponent<OfferHint>();
+            hint.Set(details, missing > 0);
+            hint.OnShortage = missing > 0 ? () => shortage(missing) : (Action)null;
+            var text = button.GetComponentInChildren<Text>(true);
+            text.fontSize = 30;
+            CoinBalance.Set(text, price > 0 ? $"{title}   {price}" :
+                kind == HarborUpgrade.Cabin ? "Хижина улучшена" : title + " макс.", price > 0);
+            button.interactable = enabled;
         }
 
         internal void Refresh()
@@ -105,7 +116,7 @@ namespace SeaFishing
             if (!Visible)
                 return;
 
-            walletView.Display($"Баланс  {ledger.Balance}");
+            CoinBalance.Set(wallet, $"Баланс  {ledger.Balance}");
             background.sprite = cabin ? sunset : water;
             artwork.sprite = cabin ? cabins[net.Cabin - 1] : netSprite;
             capacity.gameObject.SetActive(!cabin);
@@ -119,13 +130,18 @@ namespace SeaFishing
                 bool filled = !cabin && i < net.Catch.Count;
                 slots[i].gameObject.SetActive(filled);
                 if (filled)
-                    slots[i].sprite = sprites[net.Catch[i]];
+                {
+                    var fish = net.Catch[i];
+                    slots[i].sprite = sprites[fish];
+                    FishStyle.Band(slots[i].rectTransform, "Rarity", new Vector2(.5f,0),
+                        new Vector2(62, 6), new Vector2(0, -2)).color = FishStyle.Of(fish).color;
+                }
             }
 
             if (cabin)
             {
                 heading.text = $"Хижина рыбака    {net.Cabin}/{cabins.Length}";
-                caption.text = net.Open ? "Сеть работает и во время ручной ловли" : "Для ловли сетью улучши хижину до уровня 2";
+                CoinBalance.Set(caption, net.Open ? "Сеть работает и во время ручной ловли" : "Для сети нужна хижина уровня 2", false);
                 Offer(primary, HarborUpgrade.Cabin);
                 if (net.Cabin < cabins.Length)
                 {
@@ -141,12 +157,15 @@ namespace SeaFishing
             }
 
             heading.text = $"Ловля сетью    {net.Catch.Count}/{net.Capacity}";
-            caption.text = $"Глубина {net.Depth}      Улов на {net.Value} монет";
+            CoinBalance.Set(caption, $"Глубина {net.Depth}      Улов на {net.Value}");
+            var hint = primary.GetComponent<OfferHint>();
+            hint.OnShortage = null;
+            hint.Set("", false);
             stats.text = $"Одна рыба за {net.Rules.netInterval} с\nПосле сбора продай улов в садке";
             Offer(capacity, HarborUpgrade.Capacity);
             Offer(depth, HarborUpgrade.Depth);
-            Label(cycle, $"Сменить глубину    {net.Depth}", net.DepthLevel > 0);
-            Label(primary, "Собрать в садок", net.Catch.Count > 0);
+            Label(cycle, "Сменить глубину", net.DepthLevel > 0);
+            Label(primary, "Собрать улов", net.Catch.Count > 0);
             lastSecond = -1;
             RefreshTimer();
         }

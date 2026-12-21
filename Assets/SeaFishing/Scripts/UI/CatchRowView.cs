@@ -10,17 +10,13 @@ namespace SeaFishing
 
         public void Bind(FishSpecies species, Sprite sprite)
         {
-            (string rarity, string color) = species.rarity switch
-            {
-                "legendary" => ("Легендарная", "914400"),
-                "epic" => ("Эпическая", "70258F"),
-                "rare" => ("Редкая", "114BA2"),
-                "uncommon" => ("Необычная", "00624A"),
-                _ => ("Обычная", "27465A")
-            };
-            speciesName.supportRichText = true;
-            speciesName.text = $"{species.displayName}\n<color=#{color}>{rarity}</color>";
-            unitPrice.text = $"{species.price} монет / шт.\n{species.massGrams / 1000.0:0.##} кг / шт.";
+            var style = FishStyle.Of(species);
+            speciesName.text = $"{species.displayName}\n{style.title}";
+            FishStyle.Band((RectTransform)transform, "RarityBase", new Vector2(0,.5f),
+                new Vector2(14,80), new Vector2(13,0)).color = new Color32(14, 52, 72, 255);
+            FishStyle.Band((RectTransform)transform, "Rarity", new Vector2(0,.5f),
+                new Vector2(10,76), new Vector2(13,0)).color = style.color;
+            CoinBalance.Set(unitPrice, $"{species.massGrams / 1000.0:0.##} кг   {species.price}");
             var panel = GetComponent<Image>();
             panel.sprite = SpriteAssets.Load("Sprites/UI/LagoonPanel");
             panel.type = Image.Type.Sliced;
@@ -45,7 +41,7 @@ namespace SeaFishing
             var rect = (RectTransform)transform;
             rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, top);
             quantity.text = $"×{count}";
-            subtotal.text = $"{count * price} монет";
+            CoinBalance.Set(subtotal, (count * price).ToString());
         }
     }
 }

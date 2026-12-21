@@ -94,7 +94,30 @@ namespace SeaFishing
             var netData = data.version == 1 ? new NetData { cabin = 1, fish = Array.Empty<string>() } : data.net;
             if (netData == null)
                 throw new InvalidDataException("Отсутствуют данные сети.");
+            var totals = new Dictionary<FishSpecies, int>();
+            foreach (var entry in data.collection ?? Array.Empty<SavedCatch>())
+            {
+                var fish = Array.Find(rules.species, f => f.id == entry?.id);
+                if (fish == null || entry.count < 0 || totals.ContainsKey(fish))
+                    throw new InvalidDataException("Неверные данные коллекции.");
+                totals.Add(fish, entry.count);
+            }
             Quests.Restore(data.version < 3 ? Array.Empty<QuestState>() : data.quests, netData, line);
+            // Legacy species quests include fish still waiting in the net.
+            foreach (var fish in rules.species)
+            {
+                counts.TryGetValue(fish, out int held);
+                if (!totals.TryGetValue(fish, out int recorded))
+                {
+                    foreach (var quest in Quests.Rules)
+                        if (quest.kind == "species" && quest.speciesId == fish.id)
+                            recorded = Math.Max(recorded, Quests.State(quest).progress);
+                    foreach (var pending in Net.Catch)
+                        if (pending == fish) recorded--;
+                }
+                totals[fish] = Math.Max(held, recorded);
+            }
+            ledger.RestoreCollection(totals);
             ledger.Restore(data.balance, counts);
             upgrades.Restore(data.line, data.capacity, data.control);
         }
@@ -135,6 +158,8 @@ namespace SeaFishing
                 line = upgrades.Level(UpgradeKind.LineLength),
                 capacity = upgrades.Level(UpgradeKind.CatchCapacity),
                 control = upgrades.Level(UpgradeKind.HookControl),
+                collection = Array.ConvertAll(rules.species, fish =>
+                    new SavedCatch { id = fish.id, count = ledger.Lifetime(fish) }),
                 catches = catches.ToArray()
             };
             try

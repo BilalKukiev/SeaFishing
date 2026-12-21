@@ -97,10 +97,10 @@ namespace SeaFishing
                 var q = row.quest;
                 var state = book.State(q);
                 row.objective.text = Title(q);
-                row.progress.text = $"{state.progress} / {q.target}";
+                CoinBalance.Set(row.progress, $"{state.progress} / {q.target}", q.kind == "sale");
                 row.claim.interactable = book.Ready(q);
-                row.label.text = state.claimed ? "Получено" :
-                    book.Ready(q) ? $"Забрать +{q.reward}" : $"{q.reward} монет";
+                CoinBalance.Set(row.label, state.claimed ? "Получено" :
+                    book.Ready(q) ? $"Забрать +{q.reward}" : q.reward.ToString(), !state.claimed);
             }
         }
     }

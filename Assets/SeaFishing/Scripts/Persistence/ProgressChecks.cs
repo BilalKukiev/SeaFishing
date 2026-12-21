@@ -64,6 +64,8 @@ namespace SeaFishing
             var levels = new FishingUpgrades(rules);
             var reader = new SaveService(directory, rules, levels, restored);
             Require(reader.Load() == null && restored.Balance == value && restored.Quantity == 0);
+            foreach (var fish in rules.species)
+                Require(restored.Lifetime(fish) == 1);
             foreach (UpgradeKind kind in Enum.GetValues(typeof(UpgradeKind)))
                 Require(levels.Level(kind) == levels.MaxLevel(kind));
 
@@ -83,7 +85,11 @@ namespace SeaFishing
             int balance = restored.Balance;
             Require(net.Collect() == 4 && net.Collect() == 0 && restored.Balance == balance);
             Require(reader.Load() == null && net.Full && restored.Quantity == 0);
+            var pending = net.Catch[0];
+            Require(restored.Lifetime(pending) == 1);
             Require(net.Collect() == 4 && restored.Quantity == 4);
+            Require(restored.Lifetime(pending) == 5);
+            Require(reader.Save() && reader.Load() == null && restored.Lifetime(pending) == 5);
             Require(net.Buy(HarborUpgrade.Capacity) && !net.Buy(HarborUpgrade.Capacity));
             Require(net.Buy(HarborUpgrade.Depth) && net.Depth == 1750);
             net.CycleDepth();
@@ -101,6 +107,7 @@ namespace SeaFishing
             File.WriteAllText(oldPath, original);
             var migrated = new SaveService(migration, rules, levels, restored);
             Require(migrated.Load() == null && restored.Quantity == 3 && restored.Balance == old.balance);
+            Require(restored.Lifetime(rules.species[0]) == 3);
             Require(levels.Level(UpgradeKind.CatchCapacity) == 1 && levels.Level(UpgradeKind.HookControl) == 2);
             net = migrated.Net;
             Require(net.Cabin == 1 && net.Buy(HarborUpgrade.Cabin));
@@ -131,6 +138,32 @@ namespace SeaFishing
             foreach (var fish in net.Catch)
                 Require(fish.netAllowed && fish.minDepth <= net.Depth && fish.maxDepth >= net.Depth);
             CheckQuests(directory, rules);
+            CheckLegacyCollection(directory, rules);
+        }
+
+        private static void CheckLegacyCollection(string directory, FishingRules rules)
+        {
+            var ledger = new CatchLedger();
+            var service = new SaveService(directory, rules, new FishingUpgrades(rules), ledger);
+            var fish = rules.species[0];
+            var quest = Array.Find(rules.quests, q => q.speciesId == fish.id);
+            var legacy = new SaveData
+            {
+                version = 3, savedUtc = 1, catches = Array.Empty<SavedCatch>(),
+                net = new NetData { cabin = 2, fish = new[] { fish.id } },
+                quests = new[] { new QuestState { id = quest.id, progress = 1 } }
+            };
+            service.Restore(legacy);
+            Require(ledger.Lifetime(fish) == 0);
+            legacy.quests[0].progress = 4;
+            service.Restore(legacy);
+            Require(ledger.Lifetime(fish) == 3);
+            int discoveries = 0;
+            ledger.Stored += (_, first) => { if (first) discoveries++; };
+            Require(service.Net.Collect() == 1 && ledger.Lifetime(fish) == 4);
+            ledger.Store(rules.species[1]);
+            ledger.Store(rules.species[1]);
+            Require(discoveries == 1 && ledger.Lifetime(rules.species[1]) == 2);
         }
 
         private static void CheckQuests(string directory, FishingRules rules)

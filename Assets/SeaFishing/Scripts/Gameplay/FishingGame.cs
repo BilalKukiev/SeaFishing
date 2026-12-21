@@ -33,7 +33,12 @@ namespace SeaFishing
         [SerializeField] private Text balance, caught, status, total, empty, toastText;
         [SerializeField] private GameObject power, catchIndicator, fishingInput;
         [SerializeField] private RectTransform menu;
-        private float toastUntil;
+        [SerializeField] private CollectionView collection;
+        [SerializeField] private Text gameTitle;
+        private NoticeQueue notices;
+        private readonly HashSet<FishSpecies> announced = new();
+        private readonly List<Image> catchBands = new();
+        private int shownCatches;
         private float? pointerX;
         private int pointerId = int.MinValue;
 
@@ -59,6 +64,7 @@ namespace SeaFishing
             saves = new SaveService(Application.persistentDataPath, rules, session.Upgrades, ledger);
             string notice = saves.Load();
             session.CastFinished += FinishCast;
+            session.Hooked += ShowCatch;
             foreach (FishSpecies species in rules.species)
             {
                 Sprite sprite = SpriteAssets.Load(species.spritePath);
@@ -67,7 +73,10 @@ namespace SeaFishing
                 view.Bind(species, sprite);
                 rows.Add(species, view);
             }
-            balanceView = new CoinBalance(balance, 46);
+            notices = new NoticeQueue(toast, toastText);
+            collection.Bind(rules.species, ledger, sprites);
+            ledger.Stored += OnStored;
+            SeaMenu.StyleTitle(gameTitle, false);
             titleScreen = new SeaMenu(menu, resumeButton, balance.font, ReturnHome, ExitGame);
             sounds.Bind(lane.root, settingsButton);
             questView.Bind(saves.Quests, rules.species, quest =>
@@ -75,14 +84,18 @@ namespace SeaFishing
                 bool paid = saves.Claim(quest.id);
                 if (paid) sounds.Play(FishingCue.Coins);
                 RefreshLedger();
-                ShowToast(paid ? $"+{quest.reward} монет за квест" : "Не удалось сохранить награду");
+                if (paid) notices.Add($"Награда за задание   +{quest.reward}", NoticeKind.Sale);
+                else ShowToast("Не удалось сохранить награду");
             });
             harbor.Bind(saves.Net, ledger, sprites, (message, cue) =>
             {
                 RefreshLedger();
                 if (cue.HasValue) sounds.Play(cue.Value);
-                ShowToast(saves.Save() ? message : "Изменения не сохранены");
-            });
+                if (!saves.Save()) ShowToast("Изменения не сохранены");
+                else notices.Add(message, cue == FishingCue.Purchase ? NoticeKind.Purchase :
+                    cue == FishingCue.Net ? NoticeKind.Success : NoticeKind.Info);
+                announced.Clear();
+            }, ShowShortage);
             for (int index = 0; index < tabs.Count; index++)
             {
                 int tab = index;
@@ -99,7 +112,7 @@ namespace SeaFishing
             castButton.onClick.AddListener(PressCast);
             sellButton.onClick.AddListener(Sell);
             foreach (var offer in upgradeOffers)
-                offer.Bind(BuyUpgrade);
+                offer.Bind(BuyUpgrade, ShowShortage);
             menuButton.onClick.AddListener(() => SetMenuVisible(true));
             resumeButton.onClick.AddListener(() => SetMenuVisible(false));
             dismissMenuButton.onClick.AddListener(() => SetMenuVisible(false));
@@ -140,7 +153,6 @@ namespace SeaFishing
 
 
         private SeaMenu titleScreen;
-        private CoinBalance balanceView;
 
         private void ReturnHome()
         {
@@ -194,14 +206,20 @@ namespace SeaFishing
                 return;
             if (saves.Net.Tick(Time.deltaTime, UnityEngine.Random.Range))
             {
+                if (saves.Net.Full) notices.Add("Сеть заполнена", NoticeKind.Full);
                 harbor.Refresh();
                 questView.Refresh();
                 if (!saves.Save())
                     ShowToast("Улов сети не сохранён");
             }
             harbor.RefreshTimer();
-            if (toast.gameObject.activeSelf && Time.unscaledTime >= toastUntil)
-                toast.gameObject.SetActive(false);
+            notices.Tick(harbor.Visible, menu.gameObject.activeSelf);
+            if (collection.Visible)
+            {
+                if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                    collection.Close();
+                return;
+            }
             if (harbor.Visible)
             {
                 if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
@@ -229,6 +247,7 @@ namespace SeaFishing
         {
             pointerId = int.MinValue;
             pointerX = null;
+            if (!visible) collection.Close();
             menu.gameObject.SetActive(visible);
         }
 
@@ -246,6 +265,7 @@ namespace SeaFishing
                 return;
 
             session.Press();
+            if (session.Phase == CastPhase.Aim) ClearCatch();
             if (session.Phase == CastPhase.Sink)
             {
                 sounds.Play(FishingCue.Cast);
@@ -308,7 +328,7 @@ namespace SeaFishing
                 image.rectTransform.localScale = new Vector3(fish.Speed > 0 ? -1 : 1, 1, 1);
                 image.rectTransform.anchoredPosition = new Vector2(fish.X, -y);
             }
-            caught.text = $"Поймано за заброс: {session.Caught}/{session.Capacity}";
+            caught.text = $"За заброс   {session.Caught}/{session.Capacity}";
             status.text = session.Phase == CastPhase.Sink ? "Крючок погружается" : "Веди крючок влево и вправо";
         }
 
@@ -322,6 +342,8 @@ namespace SeaFishing
                     ledger.Store(fish.Species);
                     saves.Quests.RecordFish(fish.Species);
                 }
+            announced.Clear();
+            if (amount == session.Capacity) notices.Add("Достигнут лимит заброса", NoticeKind.Full);
             if (amount > 0) sounds.Play(FishingCue.Landing);
             saves.Quests.RecordCast(amount);
             RefreshLedger();
@@ -332,11 +354,13 @@ namespace SeaFishing
 
         private void Sell()
         {
+            ClearCatch();
             int proceeds = ledger.Sell();
             if (proceeds > 0) sounds.Play(FishingCue.Coins);
             saves.Quests.RecordSale(proceeds);
             RefreshLedger();
-            ShowToast(saves.Save() ? $"+{proceeds} монет за улов" : "Продажа не сохранена");
+            if (saves.Save()) notices.Add($"Улов продан   +{proceeds}", NoticeKind.Sale);
+            else ShowToast("Продажа не сохранена");
         }
 
         private void BuyUpgrade(UpgradeKind kind)
@@ -346,7 +370,8 @@ namespace SeaFishing
 
             RefreshLedger();
             sounds.Play(FishingCue.Purchase);
-            ShowToast(saves.Save() ? "Улучшение куплено" : "Покупка не сохранена");
+            if (saves.Save()) notices.Add("Снасти улучшены", NoticeKind.Purchase);
+            else ShowToast("Покупка не сохранена");
         }
 
         private void RefreshUpgrades()
@@ -378,9 +403,10 @@ namespace SeaFishing
             }
             harbor.Refresh();
             questView.Refresh();
-            balanceView.Display(ledger.Balance.ToString());
+            CoinBalance.Set(balance, ledger.Balance.ToString());
+            collection.Refresh();
             RefreshUpgrades();
-            total.text = $"{ledger.Quantity} шт.    {grams / 1000.0:0.##} кг    {value} монет";
+            CoinBalance.Set(total, $"{ledger.Quantity} шт.    {grams / 1000.0:0.##} кг    {value}");
             empty.gameObject.SetActive(value == 0);
             sellButton.interactable = value > 0;
             catchIndicator.SetActive(value > 0);
@@ -391,12 +417,37 @@ namespace SeaFishing
             }
         }
 
-        private void ShowToast(string message)
+        private void ShowCatch(FishSpecies fish)
         {
-            toastText.text = message;
-            toast.gameObject.SetActive(true);
-            toastUntil = Time.unscaledTime + 1.8f;
+            float step = Mathf.Min(32, 460f / session.Capacity);
+            if (shownCatches == catchBands.Count)
+                catchBands.Add(FishStyle.Band(caught.rectTransform, "Catch" + shownCatches,
+                    new Vector2(.5f, 0), Vector2.one, Vector2.zero));
+            var band = catchBands[shownCatches++];
+            band.rectTransform.sizeDelta = new Vector2(step - 3, 7);
+            band.color = FishStyle.Of(fish).color;
+            band.enabled = true;
+            for (int i = 0; i < shownCatches; i++)
+                catchBands[i].rectTransform.anchoredPosition = new Vector2((i - (shownCatches - 1) * .5f) * step, -3);
         }
+
+        private void ClearCatch()
+        {
+            foreach (var band in catchBands) band.enabled = false;
+            shownCatches = 0;
+        }
+
+        private void OnStored(FishSpecies fish, bool first)
+        {
+            var style = FishStyle.Of(fish);
+            if ((!first && style.rank < 2) || !announced.Add(fish)) return;
+            string prefix = first ? "Новый вид" : "Поймана рыба";
+            notices.Add($"{prefix}   {fish.displayName}   ({style.title})",
+                first ? NoticeKind.Discovery : NoticeKind.Rare, fish, sprites[fish]);
+        }
+
+        private void ShowShortage(int missing) => notices.Add($"Не хватает {missing}", NoticeKind.Funds);
+        private void ShowToast(string message) => notices.Add(message, NoticeKind.Warning);
 
         private static void SetButtonPalette(Button button, Color color)
         {

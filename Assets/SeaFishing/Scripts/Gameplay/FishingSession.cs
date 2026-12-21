@@ -29,6 +29,7 @@ namespace SeaFishing
         public float HookX { get; private set; } = LaneWidth / 2;
         public int Caught { get; private set; }
         public event Action<int> CastFinished;
+        internal event Action<FishSpecies> Hooked;
 
         public int Capacity => (int)Upgrades.Value(UpgradeKind.CatchCapacity);
         internal FishingUpgrades Upgrades { get; }
@@ -140,6 +141,7 @@ namespace SeaFishing
 
                 fish.Caught = true;
                 Caught++;
+                Hooked?.Invoke(fish.Species);
                 if (Caught >= capacity)
                     break;
             }

@@ -3,37 +3,39 @@ using UnityEngine.UI;
 
 namespace SeaFishing
 {
-    internal sealed class CoinBalance
+    internal static class CoinBalance
     {
-        private readonly Text label;
-        private readonly RectTransform coin;
-        private const float Gap = 12;
-
-        internal CoinBalance(Text label, int size)
+        // Reserve a trailing square only for labels that currently show currency.
+        internal static void Set(Text label, string text, bool money = true)
         {
-            this.label = label;
-            var rect = label.rectTransform;
-            rect.offsetMin += new Vector2(size + Gap, 0);
+            RectTransform rect = label.rectTransform;
+            var coin = rect.Find("Coin") as RectTransform;
+            if (coin == null && money)
+            {
+                var image = new GameObject("Coin", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                image.sprite = SpriteAssets.Load("Sprites/UI/Coin");
+                image.raycastTarget = false;
+                image.preserveAspect = true;
+                coin = image.rectTransform;
+                coin.SetParent(rect, false);
+                coin.gameObject.SetActive(false);
+            }
+            label.alignment = TextAnchor.MiddleCenter;
+            label.text = text;
+            if (coin == null) return;
+            if (coin.gameObject.activeSelf != money)
+            {
+                float reserve = label.fontSize + 10;
+                rect.offsetMax += Vector2.right * (money ? -reserve : reserve);
+                coin.gameObject.SetActive(money);
+            }
+            if (!money) return;
             label.resizeTextForBestFit = true;
             label.resizeTextMaxSize = label.fontSize;
-            label.resizeTextMinSize = 14;
-            label.horizontalOverflow = HorizontalWrapMode.Wrap;
-            label.alignment = TextAnchor.MiddleCenter;
-
-            var image = new GameObject("Coin", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-            image.sprite = SpriteAssets.Load("Sprites/UI/Coin");
-            image.raycastTarget = false;
-            image.preserveAspect = true;
-            coin = image.rectTransform;
-            coin.SetParent(rect, false);
-            coin.sizeDelta = new Vector2(size, size);
-        }
-
-        internal void Display(string text)
-        {
-            label.text = text;
-            float width = Mathf.Min(label.preferredWidth, label.rectTransform.rect.width);
-            coin.anchoredPosition = Vector2.left * (width / 2 + Gap + coin.sizeDelta.x / 2);
+            float available = rect.rect.width;
+            float scale = Mathf.Min(1f, available / Mathf.Max(1f, label.preferredWidth));
+            coin.sizeDelta = Vector2.one * (label.fontSize * scale);
+            coin.anchoredPosition = Vector2.right * (Mathf.Min(label.preferredWidth, available) / 2 + 8 + coin.sizeDelta.x / 2);
         }
     }
 }

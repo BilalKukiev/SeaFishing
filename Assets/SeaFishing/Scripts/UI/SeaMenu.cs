@@ -25,12 +25,26 @@ namespace SeaFishing
             title = background.gameObject;
             var card = Art(background.transform, "Panel", "Inlet", 768, 500, 0);
             Art(card.transform, "Frame", "TideFrame", 768, 500, 0);
-            Label(card.transform, "Морская рыбалка", 66, 146, Color.white);
+            StyleTitle(Label(card.transform, "Морская рыбалка", 66, 146, Color.white), true);
             Art(card.transform, "Wave", "Ripple", 192, 24, 68);
             ActionButton(card.transform, "Start", "Начать игру", -22, true, () => Show(false));
             ActionButton(card.transform, "Exit", "Выйти из игры", -130, false, quit);
             message = Label(background.transform, "", 30, -318, Color.white);
             Show(true);
+        }
+
+        internal static void StyleTitle(Text text, bool large)
+        {
+            text.supportRichText = true;
+            text.text = large ? "<color=#89EDDC>Морская</color> рыбалка" :
+                "<color=#07566B>Морская</color> рыбалка";
+            text.resizeTextForBestFit = true;
+            text.resizeTextMaxSize = large ? 66 : 36;
+            text.resizeTextMinSize = large ? 48 : 26;
+            text.fontSize = text.resizeTextMaxSize;
+            var shadow = text.gameObject.AddComponent<Shadow>();
+            shadow.effectDistance = large ? new Vector2(2, -4) : new Vector2(1, -2);
+            shadow.effectColor = large ? new Color(0, .06f, .15f, .75f) : new Color(1,1,1,.7f);
         }
 
         internal void Show(bool visible, string notice = "")

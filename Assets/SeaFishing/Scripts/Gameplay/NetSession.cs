@@ -72,8 +72,9 @@ namespace SeaFishing
 
         internal void CycleDepth() => Selected = (Selected + 1) % (DepthLevel + 1);
 
-        internal string Offer(HarborUpgrade kind, out int price, out bool available)
+        internal string Offer(HarborUpgrade kind, out int price, out bool available, out int missing)
         {
+            missing = 0;
             price = 0;
             available = false;
             string label;
@@ -82,7 +83,7 @@ namespace SeaFishing
                 if (Cabin >= Rules.cabins.Length)
                     return "Хижина полностью улучшена";
                 price = Rules.cabins[Cabin].price;
-                label = $"Хижина  {Cabin} → {Cabin + 1}";
+                label = $"Хижина  {Cabin} – {Cabin + 1}";
             }
             else
             {
@@ -94,20 +95,21 @@ namespace SeaFishing
                     return $"{name}  {tiers[level].value}   максимум {level}/{tiers.Length - 1}";
                 var next = tiers[level + 1];
                 var limit = Rules.cabins[Cabin - 1];
-                label = $"{name}  {tiers[level].value} → {next.value}   уровень {level}/{tiers.Length - 1}";
+                label = $"{tiers[level].value} – {next.value}   ур. {level}/{tiers.Length - 1}";
                 price = next.price;
                 if (!Open || level >= (volume ? limit.capacityLevel : limit.depthLevel))
-                    return $"{label}\n{price} монет, нужна хижина ур. {Cabin + 1}";
+                    return $"{label}\nНужна хижина ур. {Cabin + 1}";
                 if (!volume && next.value > tackle.Value(UpgradeKind.LineLength))
-                    return $"{label}\n{price} монет, нужна леска от {next.value}";
+                    return $"{label}\nНужна леска от {next.value}";
             }
             available = ledger.Balance >= price;
-            return label + (available ? $"\n{price} монет" : $"\nНе хватает {price - ledger.Balance} из {price} монет");
+            missing = Math.Max(0, price - ledger.Balance);
+            return available ? label : $"{label}   Нужно ещё {missing}";
         }
 
         internal bool Buy(HarborUpgrade kind)
         {
-            Offer(kind, out int price, out bool available);
+            Offer(kind, out int price, out bool available, out _);
             if (!available || !ledger.TrySpend(price))
                 return false;
             if (kind == HarborUpgrade.Cabin)

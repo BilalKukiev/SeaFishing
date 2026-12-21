@@ -13,7 +13,7 @@ namespace SeaFishing
         public int line;
         public int capacity;
         public int control;
-        public SavedCatch[] catches;
+        public SavedCatch[] catches, collection;
     }
 
     [Serializable]
