@@ -83,7 +83,7 @@ namespace SeaFishing
                     Right = right,
                     Depth = depth,
                     Species = species,
-                    Speed = UnityEngine.Random.Range(40f, 100f) * (index % 2 == 0 ? 1 : -1)
+                    Speed = UnityEngine.Random.Range(40f, 100f) * species.SwimMultiplier * (index % 2 == 0 ? 1 : -1)
                 });
             }
             Phase = CastPhase.Sink;

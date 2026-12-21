@@ -6,8 +6,13 @@ namespace SeaFishing
     {
         internal static void CheckHabitats(FishingRules rules)
         {
+            if (rules.species.Length != 10)
+                throw new InvalidOperationException("Ожидается десять видов.");
             foreach (var f in rules.species)
             {
+                foreach (var other in rules.species)
+                    if (other.SwimMultiplier < f.SwimMultiplier && other.price >= f.price)
+                        throw new InvalidOperationException($"Цена не соответствует редкости {f.id}.");
                 int peak = SpeciesPicker.Weight(f, f.preferredMin);
                 if (peak <= 0 || SpeciesPicker.Weight(f, f.preferredMax) != peak ||
                     SpeciesPicker.Weight(f, f.minDepth - 1) != 0 || SpeciesPicker.Weight(f, f.maxDepth + 1) != 0)
@@ -19,6 +24,14 @@ namespace SeaFishing
                     if (weight <= 0 || weight > peak || (d <= f.preferredMin && weight < last) ||
                         (d > f.preferredMax + 1 && weight > last))
                         throw new InvalidOperationException($"Неверный вес {f.id} на глубине {d}.");
+                    if (f.rarity == "legendary")
+                    {
+                        int total = 0;
+                        foreach (var species in rules.species)
+                            total += SpeciesPicker.Weight(species, d);
+                        if (weight * 50L > total || f.netAllowed)
+                            throw new InvalidOperationException($"Проверьте шанс легендарного улова на глубине {d}.");
+                    }
                     last = weight;
                 }
             }

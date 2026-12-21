@@ -7,6 +7,8 @@
 <style>
 body{margin:0;background:#091e30;color:#ffeac0;font:18px system-ui;display:grid;place-items:center;height:100vh;height:100dvh}
 canvas{width:min(100vw,177.77778vh);width:min(100vw,177.77778dvh);height:min(56.25vw,100vh);height:min(56.25vw,100dvh);display:block;touch-action:none;outline:none}
+canvas[hidden]{display:none}
+button{background:#ffbb51;color:#082338;border:0;border-radius:8px;padding:10px;font:inherit;cursor:pointer}
 #status{position:absolute;text-align:center;max-width:90vw}
 </style>
 </head>
@@ -26,7 +28,7 @@ loader.src = 'Build/{{{ LOADER_FILENAME }}}';
 loader.onerror = fail;
 loader.onload = async () => {
   try {
-    await createUnityInstance(canvas, {
+    const instance = await createUnityInstance(canvas, {
       dataUrl: 'Build/{{{ DATA_FILENAME }}}',
       frameworkUrl: 'Build/{{{ FRAMEWORK_FILENAME }}}',
       codeUrl: 'Build/{{{ CODE_FILENAME }}}',
@@ -41,6 +43,27 @@ loader.onload = async () => {
       devicePixelRatio: 1
     }, p => label.textContent = 'Загрузка ' + Math.round(100*p) + '%');
     label.hidden = true;
+    let quitting = false;
+    window.addEventListener('sea-fishing-exit', async event => {
+      if (quitting) return;
+      if (!event.detail) {
+        label.hidden = false;
+        label.textContent = 'Ошибка сохранения в браузере. Повторите попытку.';
+        setTimeout(() => { if (!quitting) label.hidden = true; }, 3500);
+        return;
+      }
+      quitting = true;
+      try {
+        await instance.Quit();
+        canvas.hidden = true;
+        label.hidden = false;
+        label.textContent = 'Прогресс сохранён. Вкладку можно закрыть. ';
+        const restart = document.createElement('button');
+        restart.textContent = 'Играть снова';
+        restart.onclick = () => location.reload();
+        label.appendChild(restart);
+      } catch (error) { fail(error); }
+    });
     canvas.focus();
   } catch (error) { fail(error); }
 };

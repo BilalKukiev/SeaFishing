@@ -29,7 +29,7 @@ namespace SeaFishing
                       fish.preferredMax <= fish.maxDepth && fish.maxDepth < float.PositiveInfinity))
                     throw new ArgumentException($"Проверьте характеристики вида {fish.id}.");
                 if (fish.rarity != "common" && fish.rarity != "uncommon" &&
-                    fish.rarity != "rare" && fish.rarity != "epic")
+                    fish.rarity != "rare" && fish.rarity != "epic" && fish.rarity != "legendary")
                     throw new ArgumentException($"Неизвестная редкость у {fish.id}.");
                 if (string.IsNullOrWhiteSpace(fish.spritePath) || !paths.Add(fish.spritePath) ||
                     !spriteExists(fish.spritePath))

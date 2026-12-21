@@ -43,5 +43,14 @@ namespace SeaFishing
         public float preferredMin, preferredMax;
         public float maxDepth;
         public string spritePath;
+
+        public float SwimMultiplier => rarity switch
+        {
+            "legendary" => 1.4f,
+            "epic" => 1.25f,
+            "rare" => 1.15f,
+            "uncommon" => 1.05f,
+            _ => 1f
+        };
     }
 }

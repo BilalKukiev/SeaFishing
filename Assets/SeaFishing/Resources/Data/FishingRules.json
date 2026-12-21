@@ -283,6 +283,36 @@
       "spritePath": "Sprites/Fish/Swordfish",
       "preferredMin": 5200,
       "preferredMax": 5800
+    },
+    {
+      "id": "butterflyfish",
+      "rarity": "uncommon",
+      "massGrams": 350,
+      "spawnWeight": 19,
+      "width": 79,
+      "netAllowed": true,
+      "displayName": "Рыба-бабочка",
+      "price": 150,
+      "minDepth": 1800,
+      "maxDepth": 2620,
+      "spritePath": "Sprites/Fish/Butterflyfish",
+      "preferredMin": 2030,
+      "preferredMax": 2230
+    },
+    {
+      "id": "oarfish",
+      "rarity": "legendary",
+      "massGrams": 42000,
+      "spawnWeight": 7,
+      "width": 134,
+      "netAllowed": false,
+      "displayName": "Ремнетел",
+      "price": 2800,
+      "minDepth": 4650,
+      "maxDepth": 5800,
+      "spritePath": "Sprites/Fish/Oarfish",
+      "preferredMin": 5520,
+      "preferredMax": 5800
     }
   ]
 }

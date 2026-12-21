@@ -29,6 +29,11 @@ namespace SeaFishing
             net = session;
             ledger = inventory;
             sprites = icons;
+            foreach (var slot in slots)
+            {
+                CatchRowView.CenterIcon(slot);
+                slot.rectTransform.sizeDelta -= new Vector2(12, 12);
+            }
             primary.onClick.AddListener(() =>
             {
                 if (cabin)

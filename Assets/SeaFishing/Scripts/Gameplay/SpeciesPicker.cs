@@ -15,7 +15,7 @@ namespace SeaFishing
             else if (depth > fish.preferredMax)
                 affinity = (fish.maxDepth - depth) / (fish.maxDepth - fish.preferredMax);
 
-            int rarity = fish.rarity == "epic" ? 28 : fish.rarity == "rare" ? 60 :
+            int rarity = fish.rarity == "legendary" ? 1 : fish.rarity == "epic" ? 7 : fish.rarity == "rare" ? 15 :
                 fish.rarity == "uncommon" ? 82 : 100;
             // Ненулевой вес на краю сохраняет покрытие в точках стыка ареалов.
             return (int)Math.Round(fish.spawnWeight * rarity * (0.08 + 0.92 * affinity));

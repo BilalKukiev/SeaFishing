@@ -10,16 +10,32 @@ namespace SeaFishing
 
         public void Bind(FishSpecies species, Sprite sprite)
         {
-            string rarity = species.rarity switch
+            (string rarity, string color) = species.rarity switch
             {
-                "epic" => "Эпическая",
-                "rare" => "Редкая",
-                "uncommon" => "Необычная",
-                _ => "Обычная"
+                "legendary" => ("Легендарная", "914400"),
+                "epic" => ("Эпическая", "70258F"),
+                "rare" => ("Редкая", "114BA2"),
+                "uncommon" => ("Необычная", "00624A"),
+                _ => ("Обычная", "27465A")
             };
-            speciesName.text = $"{species.displayName}\n{rarity}";
+            speciesName.supportRichText = true;
+            speciesName.text = $"{species.displayName}\n<color=#{color}>{rarity}</color>";
             unitPrice.text = $"{species.price} монет / шт.\n{species.massGrams / 1000.0:0.##} кг / шт.";
+            var panel = GetComponent<Image>();
+            panel.sprite = Resources.Load<Sprite>("Sprites/UI/LagoonPanel");
+            panel.type = Image.Type.Sliced;
+            panel.color = Color.white;
+            CenterIcon(icon);
             icon.sprite = sprite;
+        }
+
+        internal static void CenterIcon(Image icon)
+        {
+            var rect = icon.rectTransform;
+            Vector2 center = Vector2.one * .5f;
+            rect.anchoredPosition += Vector2.Scale(center - rect.pivot, rect.rect.size);
+            rect.pivot = center;
+            icon.useSpriteMesh = false;
             icon.preserveAspect = true;
         }
 

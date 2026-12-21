@@ -67,6 +67,7 @@ namespace SeaFishing
                 view.Bind(species, sprite);
                 rows.Add(species, view);
             }
+            titleScreen = new SeaMenu(menu, resumeButton, balance.font, ReturnHome, ExitGame);
             sounds.Bind(lane.root, settingsButton);
             questView.Bind(saves.Quests, rules.species, quest =>
             {
@@ -137,6 +138,39 @@ namespace SeaFishing
         }
 
 
+        private SeaMenu titleScreen;
+
+        private void ReturnHome()
+        {
+            SetMenuVisible(false);
+            titleScreen.Show(true, saves.Save() ? "" : "Не удалось сохранить прогресс");
+        }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern void SeaFishingExit();
+#endif
+
+        private void ExitGame()
+        {
+            SetMenuVisible(false);
+            if (!saves.Save())
+            {
+                titleScreen.Show(true, "Не удалось сохранить прогресс. Повторите попытку.");
+                return;
+            }
+            PlayerPrefs.Save();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#elif UNITY_WEBGL
+            Screen.fullScreen = false;
+            titleScreen.Show(true);
+            SeaFishingExit();
+#else
+            Application.Quit();
+#endif
+        }
+
         private void OnApplicationPause(bool paused)
         {
             suspended = paused;
@@ -154,7 +188,7 @@ namespace SeaFishing
 
         private void Update()
         {
-            if (suspended)
+            if (suspended || titleScreen.Visible)
                 return;
             if (saves.Net.Tick(Time.deltaTime, UnityEngine.Random.Range))
             {
@@ -199,7 +233,7 @@ namespace SeaFishing
         private void Select(int index)
         {
             for (int tab = 0; tab < tabs.Count; tab++)
-                SetButtonPalette(tabs[tab], tab == index ? new Color32(160, 174, 185, 255) : Color.white);
+                SetButtonPalette(tabs[tab], tab == index ? new Color32(113, 246, 214, 255) : Color.white);
             for (int page = 0; page < pages.Count; page++)
                 pages[page].SetActive(page == index);
         }
@@ -369,7 +403,7 @@ namespace SeaFishing
             colors.highlightedColor = new Color(color.r * 1.16f, color.g * 1.16f, color.b * 1.16f, 1);
             colors.pressedColor = Color.Lerp(color, Color.black, .2f);
             colors.selectedColor = color;
-            colors.disabledColor = new Color32(161, 154, 141, 255);
+            colors.disabledColor = new Color32(139, 182, 182, 255);
             button.targetGraphic.color = Color.white;
             button.colors = colors;
         }

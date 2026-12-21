@@ -41,7 +41,7 @@
 
 ## Графика и зависимости
 
-В `Resources/Sprites/Environment` лежат `Boat`, `Fisherman`, `Sunset`, `DeepWater`. В `Sprites/Fish` лежат восемь отдельных спрайтов рыб. В `Sprites/UI` используются `ButtonFace`, `NavigationButton`, `MenuFrame`, `PanelFill`. В Environment добавлены Net и Cabin01–Cabin05. Все спрайты в формате PNG. Разметку, кнопки и привязки хранит Canvas-сцена. Скрипты обновляют состояния, положение крючка и визуал рыб.
+В `Resources/Sprites/Environment` лежат `Boat`, `Fisherman`, `Sunset`, `DeepWater`. В `Sprites/Fish` лежат десять отдельных спрайтов рыб. В `Sprites/UI` используются `ButtonFace`, `NavigationButton`, `MenuFrame`, `PanelFill`. В Environment добавлены Net и Cabin01–Cabin05. Все спрайты в формате PNG. Разметку, кнопки и привязки хранит Canvas-сцена. Скрипты обновляют состояния, положение крючка и визуал рыб.
 
 `Packages/manifest.json` задаёт URP 17.6.0, Input System 1.20.0, uGUI 2.6.0 и Test Framework 1.8.0. Там же перечислены инструменты 2D, импортеры Aseprite и PSD, Tilemap, Timeline, Visual Scripting и редакторские пакеты. Транзитивные версии фиксирует `packages-lock.json`. `ProjectSettings/ProjectSettings.asset` использует `activeInputHandler: 1`, название продукта `Sea_fishing` и базовое разрешение 1920 × 1080. Профили URP и файл действий ввода находятся в `Assets/Settings`.
 
@@ -75,3 +75,9 @@ QuestBook ведёт счётчики по id. FishingGame передаёт ру
 EveningSea используется на поверхности. Sunset остаётся фоном хижины, DeepWater — подводной среды. Порядок слоёв в Canvas определяет посадку рыбака. Сначала отрисовывается лодка, затем рыбак и передний борт BoatFront. Оба слоя лодки используют один спрайт и совпадающие RectTransform. Для переднего борта применяется вертикальное заполнение снизу на 34/53 высоты исходного изображения. При замене лодки следует проверить положение верхней кромки борта.
 
 Громкость показывается одной строкой и четырьмя сегментами Volume Bars в Fishing Audio. Порядок ссылок соответствует ступеням от 25 до 100 процентов. При отключении все сегменты приглушены.
+
+## Меню и исходники для Figma
+
+В сцене SeaFishingCanvas компонент FishingGame создаёт SeaMenu поверх игрового экрана. Главное меню приостанавливает симуляцию, возврат к игре продолжает текущий заброс. Незавершённый заброс не переносится между запусками.
+
+В `Assets/SeaFishing/Resources/Sprites/UI/` размещены отдельные PNG. Dusk — фон, SunButton и SeaButton — кнопки без текста, Inlet и LagoonPanel — панели, TideFrame — рамка с прозрачным центром, Ripple — волна. Панели и рамка растягиваются по девяти областям с отступом 10 пикселей. В соседнем каталоге Fish лежат Butterflyfish и Oarfish. Импорт в Figma выполняется без файлов .meta.

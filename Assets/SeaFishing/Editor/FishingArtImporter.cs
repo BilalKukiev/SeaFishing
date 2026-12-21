@@ -19,6 +19,8 @@ namespace SeaFishing
                 importer.spriteBorder = new Vector4(32, 24, 32, 24);
             if (assetPath.EndsWith("/MenuFrame.png"))
                 importer.spriteBorder = new Vector4(32, 28, 32, 100);
+            if (assetPath.EndsWith("/LagoonPanel.png") || assetPath.EndsWith("/Inlet.png") || assetPath.EndsWith("/TideFrame.png"))
+                importer.spriteBorder = new Vector4(10, 10, 10, 10);
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.mipmapEnabled = false;
             importer.filterMode = FilterMode.Point;
