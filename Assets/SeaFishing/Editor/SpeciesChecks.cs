@@ -29,12 +29,36 @@ namespace SeaFishing
                         int total = 0;
                         foreach (var species in rules.species)
                             total += SpeciesPicker.Weight(species, d);
-                        if (weight * 50L > total || f.netAllowed)
+                        if (weight * 100L > total * 7L || f.netAllowed)
                             throw new InvalidOperationException($"Проверьте шанс легендарного улова на глубине {d}.");
                     }
                     last = weight;
                 }
             }
+            CheckCast(rules, "swordfish", .45, .55);
+            CheckCast(rules, "oarfish", .20, .28);
+        }
+
+        // The shoal spans the entire line, so the deepest slot alone overstates encounter rates.
+        private static void CheckCast(FishingRules rules, string id, double min, double max)
+        {
+            var fish = Array.Find(rules.species, f => f.id == id);
+            if (fish == null || fish.netAllowed)
+                throw new InvalidOperationException($"Проверьте доступность вида {id}.");
+            var line = rules.upgrades.lineLength;
+            float limit = line[line.Length - 1].value;
+            double absent = 1;
+            for (int i = 1; i <= rules.fishPerCast; i++)
+            {
+                float depth = rules.firstFishDepth + (limit - rules.firstFishDepth) * (i / (float)rules.fishPerCast);
+                long total = 0;
+                foreach (var other in rules.species)
+                    total += SpeciesPicker.Weight(other, depth);
+                if (total == 0) throw new InvalidOperationException($"Пустой ареал на глубине {depth}.");
+                absent *= 1 - SpeciesPicker.Weight(fish, depth) / (double)total;
+            }
+            if (1 - absent < min || 1 - absent > max)
+                throw new InvalidOperationException($"Шанс появления {id} за полный заброс: {1 - absent:P1}.");
         }
 
         internal static void Run()
