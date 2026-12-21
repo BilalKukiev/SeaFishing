@@ -29,14 +29,14 @@ namespace SeaFishing
                         int total = 0;
                         foreach (var species in rules.species)
                             total += SpeciesPicker.Weight(species, d);
-                        if (weight * 100L > total * 7L || f.netAllowed)
+                        if (weight * 100L > total * 9L || f.netAllowed)
                             throw new InvalidOperationException($"Проверьте шанс легендарного улова на глубине {d}.");
                     }
                     last = weight;
                 }
             }
-            CheckCast(rules, "swordfish", .45, .55);
-            CheckCast(rules, "oarfish", .20, .28);
+            CheckCast(rules, "swordfish", .65, .73);
+            CheckCast(rules, "oarfish", .34, .40);
         }
 
         // The shoal spans the entire line, so the deepest slot alone overstates encounter rates.

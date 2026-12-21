@@ -64,6 +64,14 @@ namespace SeaFishing
             float step = (TargetDepth - rules.firstFishDepth) / rules.fishPerCast;
             // На мелководье соседние по вертикали рыбы плавают в разных секторах.
             int columns = Mathf.Clamp(Mathf.CeilToInt(42f / step), 1, 4);
+            // Пятый сектор оставляет рыбе проход по центру при плотном забросе.
+            if (columns == 4)
+            {
+                columns = 5;
+                foreach (var species in rules.species)
+                    if (species.minDepth <= TargetDepth && species.width >= LaneWidth / 5)
+                        columns = 4;
+            }
             int offset = UnityEngine.Random.Range(0, columns);
             for (int index = 0; index < rules.fishPerCast; index++)
             {
