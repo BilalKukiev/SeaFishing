@@ -17,6 +17,7 @@ namespace SeaFishing
         [SerializeField] private Button primary, capacity, depth, cycle, switchView, back;
         private NetSession net;
         private CatchLedger ledger;
+        private CoinBalance walletView;
         private Dictionary<FishSpecies, Sprite> sprites;
         private bool cabin;
         private int lastSecond = -1;
@@ -28,6 +29,7 @@ namespace SeaFishing
         {
             net = session;
             ledger = inventory;
+            walletView = new CoinBalance(wallet, 58);
             sprites = icons;
             foreach (var slot in slots)
             {
@@ -103,7 +105,7 @@ namespace SeaFishing
             if (!Visible)
                 return;
 
-            wallet.text = $"Баланс  {ledger.Balance} монет";
+            walletView.Display($"Баланс  {ledger.Balance}");
             background.sprite = cabin ? sunset : water;
             artwork.sprite = cabin ? cabins[net.Cabin - 1] : netSprite;
             capacity.gameObject.SetActive(!cabin);

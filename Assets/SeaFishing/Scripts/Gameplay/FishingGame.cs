@@ -67,6 +67,7 @@ namespace SeaFishing
                 view.Bind(species, sprite);
                 rows.Add(species, view);
             }
+            balanceView = new CoinBalance(balance, 46);
             titleScreen = new SeaMenu(menu, resumeButton, balance.font, ReturnHome, ExitGame);
             sounds.Bind(lane.root, settingsButton);
             questView.Bind(saves.Quests, rules.species, quest =>
@@ -139,6 +140,7 @@ namespace SeaFishing
 
 
         private SeaMenu titleScreen;
+        private CoinBalance balanceView;
 
         private void ReturnHome()
         {
@@ -376,7 +378,7 @@ namespace SeaFishing
             }
             harbor.Refresh();
             questView.Refresh();
-            balance.text = $"Баланс  {ledger.Balance}";
+            balanceView.Display(ledger.Balance.ToString());
             RefreshUpgrades();
             total.text = $"{ledger.Quantity} шт.    {grams / 1000.0:0.##} кг    {value} монет";
             empty.gameObject.SetActive(value == 0);
