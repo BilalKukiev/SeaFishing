@@ -6,7 +6,7 @@ namespace SeaFishing
 {
     internal sealed class FishingArtImporter : AssetPostprocessor
     {
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 4;
 
         private void OnPostprocessTexture(Texture2D texture)
         {

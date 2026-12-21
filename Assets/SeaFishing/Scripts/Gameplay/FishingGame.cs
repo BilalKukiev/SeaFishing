@@ -61,7 +61,7 @@ namespace SeaFishing
             session.CastFinished += FinishCast;
             foreach (FishSpecies species in rules.species)
             {
-                Sprite sprite = Resources.Load<Sprite>(species.spritePath);
+                Sprite sprite = SpriteAssets.Load(species.spritePath);
                 sprites.Add(species, sprite);
                 var view = rows.Count == 0 ? rowTemplate : Instantiate(rowTemplate, rowTemplate.transform.parent);
                 view.Bind(species, sprite);

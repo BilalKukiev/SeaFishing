@@ -22,7 +22,7 @@ namespace SeaFishing
             speciesName.text = $"{species.displayName}\n<color=#{color}>{rarity}</color>";
             unitPrice.text = $"{species.price} монет / шт.\n{species.massGrams / 1000.0:0.##} кг / шт.";
             var panel = GetComponent<Image>();
-            panel.sprite = Resources.Load<Sprite>("Sprites/UI/LagoonPanel");
+            panel.sprite = SpriteAssets.Load("Sprites/UI/LagoonPanel");
             panel.type = Image.Type.Sliced;
             panel.color = Color.white;
             CenterIcon(icon);

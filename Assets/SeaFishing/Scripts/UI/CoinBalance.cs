@@ -21,7 +21,7 @@ namespace SeaFishing
             label.alignment = TextAnchor.MiddleCenter;
 
             var image = new GameObject("Coin", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-            image.sprite = Resources.Load<Sprite>("Sprites/UI/Coin");
+            image.sprite = SpriteAssets.Load("Sprites/UI/Coin");
             image.raycastTarget = false;
             image.preserveAspect = true;
             coin = image.rectTransform;

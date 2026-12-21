@@ -11,7 +11,7 @@ namespace SeaFishing
             if (asset == null)
                 throw new ArgumentException("Не найден Resources/Data/FishingRules.json.");
             var rules = JsonUtility.FromJson<FishingRules>(asset.text);
-            FishingRulesValidator.Validate(rules, path => Resources.Load<Sprite>(path) != null);
+            FishingRulesValidator.Validate(rules, path => SpriteAssets.Load(path) != null);
             return rules;
         }
     }

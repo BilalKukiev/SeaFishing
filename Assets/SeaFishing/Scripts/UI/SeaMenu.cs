@@ -55,7 +55,7 @@ namespace SeaFishing
         private static Image Art(Transform parent, string name, string asset, int width, int height, int y)
         {
             var image = Element(parent, name, width, height, y).AddComponent<Image>();
-            image.sprite = Resources.Load<Sprite>("Sprites/UI/" + asset);
+            image.sprite = SpriteAssets.Load("Sprites/UI/" + asset);
             if (asset == "Inlet" || asset == "TideFrame")
                 image.type = Image.Type.Sliced;
             image.raycastTarget = false;
