@@ -28,10 +28,11 @@ namespace SeaFishing
             var background = Art(root, "Title", "Twilight", 1920, 1080, 0);
             background.raycastTarget = true;
             title = background.gameObject;
-            var card = Art(Sky, "Panel", "DeckPanel", 780, 600, 0);
+            var card = Art(Sky, "Panel", "Inlet", 780, 600, 0);
+            Art(card.transform, "Frame", "TideFrame", 780, 600, 0);
             StyleTitle(Label(card.transform, "Морская рыбалка", 66, 191), true);
             var wave = Art(card.transform, "Wave", "Glint", 180, 24, 115);
-            wave.color = new Color32(216, 186, 124, 255);
+            wave.color = new Color32(137, 237, 220, 255);
             ActionButton(card.transform, "Start", "Начать игру", 35, () => Show(false));
             ActionButton(card.transform, "Settings", "Настройки", -66, OpenSound);
             ActionButton(card.transform, "Exit", "Выйти из игры", -167, quit);
@@ -40,7 +41,8 @@ namespace SeaFishing
             var shade = Element(root, "Sound", 1920, 1080, 0).AddComponent<Image>();
             shade.color = new Color(0, .06f, .12f, .74f);
             sound = shade.gameObject;
-            mixer = Art(shade.transform, "Mixer", "DeckPanel", 810, 650, 0).transform;
+            mixer = Art(shade.transform, "Mixer", "Inlet", 810, 650, 0).transform;
+            Art(mixer, "Frame", "TideFrame", 810, 650, 0);
             Label(mixer, "Настройки звука", 44, 223);
             ActionButton(mixer, "Back", "Готово", -222, CloseSound);
             CloseSound();
@@ -78,14 +80,14 @@ namespace SeaFishing
         {
             text.font = Resources.Load<Font>("Fonts/Lora-Bold");
             text.text = "Морская рыбалка";
-            text.color = Cream;
+            text.color = large ? Cream : (Color)new Color32(20, 48, 62, 255);
             text.resizeTextForBestFit = true;
             text.resizeTextMaxSize = large ? 66 : 36;
             text.resizeTextMinSize = large ? 48 : 26;
             text.fontSize = text.resizeTextMaxSize;
             var shadow = text.gameObject.AddComponent<Shadow>();
             shadow.effectDistance = large ? new Vector2(2, -4) : new Vector2(1, -2);
-            shadow.effectColor = new Color(0, .06f, .15f, .75f);
+            shadow.effectColor = large ? new Color(0, .06f, .15f, .75f) : new Color(1, 1, 1, .7f);
         }
 
         internal void Show(bool visible, string notice = "")
@@ -112,7 +114,7 @@ namespace SeaFishing
         {
             var image = Element(parent, name, width, height, y).AddComponent<Image>();
             image.sprite = SpriteAssets.Load("Sprites/UI/" + asset);
-            if (asset.StartsWith("Deck")) image.type = Image.Type.Sliced;
+            if (asset == "Inlet" || asset == "TideFrame" || asset == "NavigationButton" || asset == "ButtonFace") image.type = Image.Type.Sliced;
             else image.preserveAspect = true;
             image.raycastTarget = false;
             return image;
@@ -133,13 +135,15 @@ namespace SeaFishing
 
         private void ActionButton(Transform parent, string name, string text, int y, UnityAction click, int x = 0, int width = 432)
         {
-            var face = Art(parent, name, "DeckButton", width, 84, y);
+            bool primary = name == "Start" || name == "Back";
+            var face = Art(parent, name, primary ? "ButtonFace" : "NavigationButton", width, 84, y);
             face.rectTransform.anchoredPosition = new Vector2(x, y);
             face.raycastTarget = true;
             var button = face.gameObject.AddComponent<Button>();
             button.targetGraphic = face;
             button.onClick.AddListener(click);
-            Label(face.transform, text, 33, 3);
+            var caption = Label(face.transform, text, 33, 3);
+            if (primary) caption.color = new Color32(8, 35, 56, 255);
         }
     }
 }

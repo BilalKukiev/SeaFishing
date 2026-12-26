@@ -50,9 +50,6 @@ namespace SeaFishing
             {
                 var colors = button.colors;
                 colors.fadeDuration = uiDuration;
-                colors.normalColor = new Color(.88f, .9f, .92f);
-                colors.highlightedColor = Color.white;
-                colors.pressedColor = new Color(.72f, .78f, .82f);
                 button.colors = colors;
             }
         }

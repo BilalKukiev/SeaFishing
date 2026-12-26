@@ -28,7 +28,7 @@ namespace SeaFishing
                 var rect = (RectTransform)transform;
                 var panel = FishStyle.Band(rect, "Hint", new Vector2(0,.5f),
                     new Vector2(590, 116), new Vector2(-375, 0));
-                panel.sprite = SpriteAssets.Load("Sprites/UI/DeckCard");
+                panel.sprite = SpriteAssets.Load("Sprites/UI/Inlet");
                 panel.type = Image.Type.Sliced;
                 caption = new GameObject("Details", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
                 caption.rectTransform.SetParent(panel.transform, false);

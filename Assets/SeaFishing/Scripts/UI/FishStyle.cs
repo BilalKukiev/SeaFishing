@@ -7,11 +7,11 @@ namespace SeaFishing
     {
         internal static (string title, Color32 color, int rank) Of(FishSpecies fish) => fish.rarity switch
         {
-            "legendary" => ("Легендарная", new Color32(244, 198, 107, 255), 4),
-            "epic" => ("Эпическая", new Color32(185, 149, 245, 255), 3),
-            "rare" => ("Редкая", new Color32(100, 181, 246, 255), 2),
-            "uncommon" => ("Необычная", new Color32(105, 201, 141, 255), 1),
-            _ => ("Обычная", new Color32(197, 210, 221, 255), 0)
+            "legendary" => ("Легендарная", new Color32(255, 204, 95, 255), 4),
+            "epic" => ("Эпическая", new Color32(210, 164, 249, 255), 3),
+            "rare" => ("Редкая", new Color32(111, 202, 255, 255), 2),
+            "uncommon" => ("Необычная", new Color32(110, 221, 157, 255), 1),
+            _ => ("Обычная", new Color32(201, 218, 228, 255), 0)
         };
 
         internal static Image Band(RectTransform parent, string name, Vector2 anchor, Vector2 size, Vector2 position)

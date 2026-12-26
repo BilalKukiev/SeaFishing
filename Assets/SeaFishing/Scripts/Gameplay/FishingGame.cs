@@ -463,7 +463,7 @@ namespace SeaFishing
         private static void SetButtonPalette(Button button, Color color)
         {
             var colors = button.colors;
-            colors.normalColor = Color.Lerp(color, Color.black, .12f);
+            colors.normalColor = color;
             colors.highlightedColor = new Color(color.r * 1.16f, color.g * 1.16f, color.b * 1.16f, 1);
             colors.pressedColor = Color.Lerp(color, Color.black, .2f);
             colors.selectedColor = color;
