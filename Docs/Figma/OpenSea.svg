@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+<defs><linearGradient id="depth" x2="0" y2="1"><stop stop-color="#28677D"/><stop offset="1" stop-color="#142E40"/></linearGradient></defs>
+<rect width="960" height="540" fill="url(#depth)"/>
+<path d="M10 98h80m60 68h90m131 -92h53m117 89h65M8 270h65m241 43h68m44 135h86m-378 -24h36" stroke="#459CA8" opacity=".46" stroke-width="3" stroke-linecap="round"/>
+</svg>

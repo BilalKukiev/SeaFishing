@@ -18,6 +18,7 @@ namespace SeaFishing
         [SerializeField] private HarborView harbor;
         [SerializeField] private QuestView questView;
         [SerializeField] private FishingAudio sounds;
+        [SerializeField] private SeaMotion motion = new();
         private bool suspended;
         private readonly CatchLedger ledger = new();
         private readonly Dictionary<FishSpecies, Sprite> sprites = new();
@@ -78,7 +79,8 @@ namespace SeaFishing
             ledger.Stored += OnStored;
             SeaMenu.StyleTitle(gameTitle, false);
             titleScreen = new SeaMenu(menu, resumeButton, balance.font, ReturnHome, ExitGame);
-            sounds.Bind(lane.root, settingsButton);
+            sounds.Bind(lane.root, settingsButton, titleScreen);
+            motion.Bind(titleScreen.Sky, surface, water);
             questView.Bind(saves.Quests, rules.species, quest =>
             {
                 bool paid = saves.Claim(quest.id);
@@ -202,6 +204,13 @@ namespace SeaFishing
 
         private void Update()
         {
+            if (!suspended && (titleScreen.Visible || !harbor.Visible))
+                motion.Tick(titleScreen.Visible, water.gameObject.activeSelf);
+            if (titleScreen.Adjusting && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                titleScreen.CloseSound();
+                return;
+            }
             if (suspended || titleScreen.Visible)
                 return;
             if (saves.Net.Tick(Time.deltaTime, UnityEngine.Random.Range))
@@ -213,6 +222,7 @@ namespace SeaFishing
                     ShowToast("Улов сети не сохранён");
             }
             harbor.RefreshTimer();
+            if (titleScreen.Adjusting) return;
             notices.Tick(harbor.Visible, menu.gameObject.activeSelf);
             if (collection.Visible)
             {
@@ -404,6 +414,7 @@ namespace SeaFishing
             harbor.Refresh();
             questView.Refresh();
             CoinBalance.Set(balance, ledger.Balance.ToString());
+            motion.Balance(balance, ledger.Balance);
             collection.Refresh();
             RefreshUpgrades();
             CoinBalance.Set(total, $"{ledger.Quantity} шт.    {grams / 1000.0:0.##} кг    {value}");
@@ -452,7 +463,7 @@ namespace SeaFishing
         private static void SetButtonPalette(Button button, Color color)
         {
             var colors = button.colors;
-            colors.normalColor = color;
+            colors.normalColor = Color.Lerp(color, Color.black, .12f);
             colors.highlightedColor = new Color(color.r * 1.16f, color.g * 1.16f, color.b * 1.16f, 1);
             colors.pressedColor = Color.Lerp(color, Color.black, .2f);
             colors.selectedColor = color;

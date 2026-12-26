@@ -6,7 +6,7 @@ namespace SeaFishing
 {
     internal sealed class FishingArtImporter : AssetPostprocessor
     {
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 5;
 
         private void OnPostprocessTexture(Texture2D texture)
         {
@@ -87,7 +87,13 @@ namespace SeaFishing
                 importer.spriteBorder = new Vector4(10, 10, 10, 10);
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.mipmapEnabled = false;
-            importer.filterMode = FilterMode.Point;
+            bool deck = assetPath.Contains("/UI/Deck");
+            if (deck) importer.spriteBorder = new Vector4(26, 28, 26, 26);
+            bool smooth = deck || assetPath.EndsWith("Twilight.png") || assetPath.EndsWith("OpenSea.png") ||
+                assetPath.EndsWith("Drift.png") || assetPath.EndsWith("Glint.png") || assetPath.EndsWith("Air.png");
+            importer.filterMode = smooth ? FilterMode.Bilinear : FilterMode.Point;
+            importer.maxTextureSize = 2048;
+            importer.spritePixelsPerUnit = 100;
             importer.alphaIsTransparency = true;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
         }
