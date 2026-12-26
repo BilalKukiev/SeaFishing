@@ -23,7 +23,7 @@ namespace SeaFishing
             group.blocksRaycasts = false;
             group.interactable = false;
             var background = panel.GetComponent<Image>();
-            background.sprite = SpriteAssets.Load("Sprites/UI/Inlet");
+            background.sprite = SpriteAssets.Load("Sprites/UI/DeckCard");
             background.type = Image.Type.Sliced;
             background.color = Color.white;
             panel.sizeDelta = new Vector2(820, 66);
