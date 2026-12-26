@@ -18,7 +18,7 @@ namespace SeaFishing
                 new Vector2(10,76), new Vector2(13,0)).color = style.color;
             CoinBalance.Set(unitPrice, $"{species.massGrams / 1000.0:0.##} кг   {species.price}");
             var panel = GetComponent<Image>();
-            panel.sprite = SpriteAssets.Load("Sprites/UI/LagoonPanel");
+            panel.sprite = SpriteAssets.Load("Sprites/UI/DeckCard");
             panel.type = Image.Type.Sliced;
             panel.color = Color.white;
             CenterIcon(icon);

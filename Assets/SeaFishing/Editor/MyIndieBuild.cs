@@ -53,6 +53,8 @@ namespace SeaFishing
             {
                 zip.CreateEntryFromFile(Path.Combine(output, "index.html"), "index.html");
                 zip.CreateEntryFromFile("Assets/SeaFishing/Fonts/OFL.txt", "Licenses/NotoSans-OFL.txt");
+                foreach (var license in Directory.GetFiles("Assets/SeaFishing/Fonts", "*-OFL.txt"))
+                    zip.CreateEntryFromFile(license, "Licenses/" + Path.GetFileName(license));
                 foreach (string folder in new[] { "Build", "StreamingAssets" })
                 {
                     string path = Path.Combine(output, folder);

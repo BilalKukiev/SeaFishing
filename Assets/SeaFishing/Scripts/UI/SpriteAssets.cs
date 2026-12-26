@@ -21,6 +21,7 @@ namespace SeaFishing
 
             var border = path switch
             {
+                "Sprites/UI/DeckButton" or "Sprites/UI/DeckPanel" or "Sprites/UI/DeckCard" => new Vector4(26,28,26,26),
                 "Sprites/UI/LagoonPanel" or "Sprites/UI/Inlet" or "Sprites/UI/TideFrame" => Vector4.one * 10f,
                 _ => Vector4.zero
             };
