@@ -52,9 +52,15 @@ namespace SeaFishing
             using (var zip = ZipFile.Open(temporary, ZipArchiveMode.Create))
             {
                 zip.CreateEntryFromFile(Path.Combine(output, "index.html"), "index.html");
-                zip.CreateEntryFromFile("Assets/SeaFishing/Fonts/OFL.txt", "Licenses/NotoSans-OFL.txt");
-                foreach (var license in Directory.GetFiles("Assets/SeaFishing/Fonts", "*-OFL.txt"))
-                    zip.CreateEntryFromFile(license, "Licenses/" + Path.GetFileName(license));
+                const string licenses = "Assets/SeaFishing/ThirdParty/Licenses";
+                foreach (var family in new[] { "GolosText", "Lora", "NotoSans" })
+                {
+                    string name = family + "-OFL.txt";
+                    string source = Path.Combine(licenses, name);
+                    if (!File.Exists(source) || new FileInfo(source).Length == 0)
+                        throw new BuildFailedException($"Отсутствует лицензия шрифта {source}.");
+                    zip.CreateEntryFromFile(source, "ThirdParty/Licenses/" + name);
+                }
                 foreach (string folder in new[] { "Build", "StreamingAssets" })
                 {
                     string path = Path.Combine(output, folder);
