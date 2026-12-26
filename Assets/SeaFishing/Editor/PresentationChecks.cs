@@ -29,10 +29,13 @@ namespace SeaFishing
                 if ((key == "Twilight" || key == "OpenSea") && sprite.rect.width * 9 != sprite.rect.height * 16)
                     throw new InvalidOperationException("Фон должен иметь формат 16:9.");
             }
-            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/SeaFishing/Audio/Sunset.ogg");
-            if (!clip || clip.length <= 0)
-                throw new InvalidOperationException("Не импортирован Sunset.ogg.");
-            Debug.Log($"Ресурсы оформления проверены. Музыка {clip.length:0.0} с.");
+            foreach (string name in new[] { "Sunset", "QuietHarbor" })
+            {
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/SeaFishing/Audio/{name}.ogg");
+                if (!clip || clip.length <= 10)
+                    throw new InvalidOperationException($"Проверьте импорт {name}.ogg.");
+                Debug.Log($"Музыка {name} — {clip.length:0.0} с.");
+            }
         }
     }
 }

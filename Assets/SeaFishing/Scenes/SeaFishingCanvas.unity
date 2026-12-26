@@ -15762,6 +15762,8 @@ MonoBehaviour:
   volume: 0.65
   muted: 0
   soundtrack: {fileID: 8300000, guid: ae55824a01fe459aae9df701aed2a5e5, type: 3}
+  secondSoundtrack: {fileID: 8300000, guid: 52f87e190de84d5493ff22f160d61048, type: 3}
+  crossfadeSeconds: 4
   musicVolume: 0.36
   ambienceVolume: 0.07
   cast: {fileID: 8300000, guid: fb732c9f02a242398f4b709f2ae0707c, type: 3}
