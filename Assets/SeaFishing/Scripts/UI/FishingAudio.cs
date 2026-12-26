@@ -12,9 +12,13 @@ namespace SeaFishing
         [SerializeField] private AudioClip cast, splash, landing, tap, purchase, coins, net;
         [SerializeField] private Image[] volumeBars;
         [SerializeField] private AudioClip soundtrack;
+        [SerializeField] private AudioClip secondSoundtrack;
+        [SerializeField, Range(3, 5)] private float crossfadeSeconds = 4;
         [SerializeField, Range(0, 1)] private float musicVolume = .36f;
         [SerializeField, Range(0, 1)] private float ambienceVolume = .07f;
-        private AudioSource music, water;
+        private AudioSource music, incoming, water;
+        private bool started, mixing, advanced;
+        private float gain, overlap;
         private float nextRipple;
         private const string MusicKey = "SeaFishing.MusicPercent";
         private const string WaterKey = "SeaFishing.WaterPercent";
@@ -38,9 +42,16 @@ namespace SeaFishing
             score = Read(MusicKey, percent);
             sea = Read(WaterKey, percent);
             music = Source(soundtrack);
-            music.loop = true;
-            if (soundtrack != null) music.Play();
-            else Debug.LogError("Не назначен музыкальный трек Fishing Audio.", this);
+            if (soundtrack == null)
+                Debug.LogError("Не назначен музыкальный трек Fishing Audio.", this);
+            else if (secondSoundtrack != null && secondSoundtrack != soundtrack &&
+                     Mathf.Min(soundtrack.length, secondSoundtrack.length) > crossfadeSeconds * 2)
+                incoming = Source(secondSoundtrack);
+            else
+                music.loop = true;
+#if !UNITY_WEBGL || UNITY_EDITOR
+            StartMusic();
+#endif
             water = Source(splash);
             nextRipple = Time.unscaledTime + 4;
             menu.Channel("Музыка", 100, score, value => Save(value, percent, sea));
@@ -74,11 +85,67 @@ namespace SeaFishing
             Apply();
         }
 
+        private void StartMusic()
+        {
+            if (started || music.clip == null) return;
+            started = true;
+            music.Play();
+        }
+
+        private void UpdateMusic()
+        {
+            float target = muted ? 0 : musicVolume * score / 100f;
+            gain = Mathf.MoveTowards(gain, target, Time.unscaledDeltaTime * .22f);
+            if (incoming == null)
+            {
+                music.volume = gain;
+                return;
+            }
+
+            // Use playback time so a suspended browser audio context also freezes the fade.
+            if (!mixing)
+            {
+                music.volume = gain;
+                if (music.time > 0) advanced = true;
+                if (!advanced) return;
+                float remaining = music.clip.length - music.time;
+                if (music.isPlaying && remaining > crossfadeSeconds) return;
+                overlap = Mathf.Max(.01f, remaining);
+                incoming.volume = 0;
+                incoming.Play();
+                mixing = true;
+            }
+
+            if (!incoming.isPlaying && music.isPlaying) return;
+            float fraction = music.isPlaying ? Mathf.Clamp01(incoming.time / overlap) : 1;
+            float angle = fraction * Mathf.PI * .5f;
+            music.volume = gain * Mathf.Cos(angle);
+            incoming.volume = gain * Mathf.Sin(angle);
+            if (fraction < 1) return;
+
+            music.Stop();
+            music.volume = 0;
+            (music, incoming) = (incoming, music);
+            advanced = false;
+            mixing = false;
+        }
+
         private void Update()
         {
             if (music == null) return;
-            float target = muted ? 0 : musicVolume * score / 100f;
-            music.volume = Mathf.MoveTowards(music.volume, target, Time.unscaledDeltaTime * .22f);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (!started)
+            {
+                var mouse = UnityEngine.InputSystem.Mouse.current;
+                var touch = UnityEngine.InputSystem.Touchscreen.current;
+                var keys = UnityEngine.InputSystem.Keyboard.current;
+                if ((mouse != null && mouse.leftButton.wasPressedThisFrame) ||
+                    (touch != null && touch.primaryTouch.press.wasPressedThisFrame) ||
+                    (keys != null && keys.anyKey.wasPressedThisFrame))
+                    StartMusic();
+            }
+#endif
+            if (started) UpdateMusic();
             water.volume = muted ? 0 : ambienceVolume * sea / 100f;
             if (Time.unscaledTime < nextRipple || water.volume <= 0 || splash == null) return;
             nextRipple = Time.unscaledTime + variation.Next(6, 14);

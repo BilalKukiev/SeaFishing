@@ -9,7 +9,7 @@ namespace SeaFishing
     internal sealed class CollectionView
     {
         [SerializeField] private RectTransform root, template, fill;
-        [SerializeField] private Button open, close, sort;
+        [SerializeField] private Button close, sort;
         [SerializeField] private Text progress;
         private RectTransform[] cards;
         private FishSpecies[] catalog;
@@ -33,9 +33,14 @@ namespace SeaFishing
                 CatchRowView.CenterIcon(card.Find("Fish").GetComponent<Image>());
                 cards[i] = card;
             }
-            open.onClick.AddListener(() => { root.gameObject.SetActive(true); Refresh(); });
             close.onClick.AddListener(Close);
             sort.onClick.AddListener(() => { byRarity = !byRarity; Refresh(); });
+        }
+
+        internal void Open()
+        {
+            root.gameObject.SetActive(true);
+            Refresh();
         }
 
         internal void Close() => root.gameObject.SetActive(false);

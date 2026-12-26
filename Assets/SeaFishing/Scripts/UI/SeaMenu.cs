@@ -16,11 +16,13 @@ namespace SeaFishing
         internal bool Adjusting => sound.activeSelf;
         internal RectTransform Sky => (RectTransform)title.transform;
 
-        internal SeaMenu(RectTransform pause, Button resume, Font font, UnityAction home, UnityAction quit)
+        internal SeaMenu(RectTransform pause, Button resume, Font font, UnityAction openCollection,
+            UnityAction home, UnityAction quit)
         {
             this.font = font;
             play = pause.parent.gameObject.AddComponent<CanvasGroup>();
             var panel = resume.transform.parent;
+            ActionButton(panel, "OpenCollection", "Коллекция рыб", 136, openCollection);
             ActionButton(panel, "Home", "В главное меню", -72, home);
             ActionButton(panel, "Exit", "Выйти из игры", -172, quit);
 

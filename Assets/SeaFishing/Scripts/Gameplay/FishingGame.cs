@@ -78,7 +78,7 @@ namespace SeaFishing
             collection.Bind(rules.species, ledger, sprites);
             ledger.Stored += OnStored;
             SeaMenu.StyleTitle(gameTitle, false);
-            titleScreen = new SeaMenu(menu, resumeButton, balance.font, ReturnHome, ExitGame);
+            titleScreen = new SeaMenu(menu, resumeButton, balance.font, collection.Open, ReturnHome, ExitGame);
             sounds.Bind(lane.root, settingsButton, titleScreen);
             motion.Bind(titleScreen.Sky, surface, water);
             questView.Bind(saves.Quests, rules.species, quest =>

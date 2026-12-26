@@ -31,7 +31,7 @@
 - [Проверки](Docs/Testing.md)
 - [Руководство разработчика](Docs/DeveloperGuide.md)
 - [Соглашения по разработке](AGENTS.md)
-- [История структурных изменений](CHANGES_RU.md)
+- [История структурных изменений](Docs/CHANGES_RU.md)
 
 [Таблицы баланса](Docs/BalancePlan.md) · [Git на Windows](Docs/GitWindows.md)
 
