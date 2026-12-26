@@ -13,11 +13,25 @@ button{background:#ffbb51;color:#082338;border:0;border-radius:8px;padding:10px;
 </style>
 </head>
 <body>
-<canvas id="game" width="1280" height="720" tabindex="0" aria-label="Sea Fishing"></canvas>
+<canvas id="game" width="1920" height="1080" tabindex="0" aria-label="Sea Fishing"></canvas>
 <div id="status" role="status">Загрузка Sea Fishing…</div>
 <script>
 const canvas = document.getElementById('game');
 const label = document.getElementById('status');
+// Unity draws in physical pixels. CSS keeps the game within the host iframe.
+function resizeGame() {
+  const width = canvas.getBoundingClientRect().width;
+  if (!width || canvas.hidden) return;
+  const scale = Math.min(2, Math.max(window.devicePixelRatio || 1, 1920 / width));
+  const units = Math.min(160, Math.round(width * scale / 16));
+  if (!units) return;
+  if (canvas.width !== units * 16) canvas.width = units * 16;
+  if (canvas.height !== units * 9) canvas.height = units * 9;
+}
+const observer = new ResizeObserver(resizeGame);
+observer.observe(canvas);
+window.addEventListener('resize', resizeGame);
+resizeGame();
 function fail(error) {
   console.error(error);
   label.hidden = false;
@@ -40,7 +54,7 @@ loader.onload = async () => {
       productName: 'Sea Fishing',
       productVersion: '{{{ PRODUCT_VERSION }}}',
       autoSyncPersistentDataPath: true,
-      devicePixelRatio: 1
+      matchWebGLToCanvasSize: false
     }, p => label.textContent = 'Загрузка ' + Math.round(100*p) + '%');
     label.hidden = true;
     let quitting = false;
@@ -55,6 +69,8 @@ loader.onload = async () => {
       quitting = true;
       try {
         await instance.Quit();
+        observer.disconnect();
+        window.removeEventListener('resize', resizeGame);
         canvas.hidden = true;
         label.hidden = false;
         label.textContent = 'Прогресс сохранён. Вкладку можно закрыть. ';
